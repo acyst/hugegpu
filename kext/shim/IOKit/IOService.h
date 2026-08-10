@@ -12,6 +12,13 @@
 
 class IOService : public OSObject {
 public:
+    IOService() = default;
+
+    explicit IOService(const OSMetaClass *metaClass)
+    {
+        (void)metaClass;
+    }
+
     static constexpr ShimClassTag shimClassTagStatic()
     {
         return kShimTagIOService;

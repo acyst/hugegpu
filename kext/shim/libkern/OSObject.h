@@ -19,8 +19,47 @@
 
 #include <stdint.h>
 
-#define OSDeclareDefaultStructors(className)
-#define OSDefineMetaClassAndStructors(className, superClassName)
+class OSObject;
+
+// Mock stand-in for the OSMetaClass runtime-type bookkeeping used by the
+// OSDefineMetaClass macro family. instanceConstructed/instanceDestructed are
+// no-ops; alloc() returns null by default and is overridden per class.
+class OSMetaClass {
+public:
+    virtual ~OSMetaClass() = default;
+
+    virtual OSObject *alloc() const
+    {
+        return nullptr;
+    }
+
+    void instanceConstructed() const
+    {
+    }
+
+    void instanceDestructed() const
+    {
+    }
+};
+
+// OSDeclareDefaultStructors injects the meta-class instance (gMetaClass) and
+// its nested MetaClass type, mirroring the shape of the real xnu macro. The
+// constructor of the declaring class (NvidiaGpuService) initializes its
+// superclass with &gMetaClass and calls instanceConstructed(), matching the
+// SDK macro-generated default constructor.
+#define OSDeclareDefaultStructors(className) \
+    public: \
+    static class MetaClass : public OSMetaClass { \
+    public: \
+        MetaClass() = default; \
+        OSObject *alloc() const override; \
+    } gMetaClass;
+
+#define OSDefineMetaClassAndStructors(className, superClassName) \
+    className::MetaClass className::gMetaClass;
+
+#define OSDefineMetaClass(className, superClassName) \
+    className::MetaClass className::gMetaClass;
 
 enum ShimClassTag : uint32_t {
     kShimTagOSObject = 0,

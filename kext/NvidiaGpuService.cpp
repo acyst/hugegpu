@@ -2,11 +2,24 @@
 #include "kext/NvidiaGpuService.h"
 
 #define super IOService
-OSDefineMetaClassAndStructors(NvidiaGpuService, IOService);
+
+// OSDefineMetaClass rather than OSDefineMetaClassAndStructors because this
+// class has a custom constructor. The AndStructors form also defines the
+// default constructor (xnu libkern/c++/OSMetaClass.h, OSDefineBasicStructors),
+// which would collide with the explicit definition below. alloc() and the
+// constructor are therefore defined manually in the shape the AndStructors
+// macro would generate.
+OSDefineMetaClass(NvidiaGpuService, IOService);
+
+OSObject *NvidiaGpuService::MetaClass::alloc() const
+{
+    return new NvidiaGpuService;
+}
 
 NvidiaGpuService::NvidiaGpuService()
-    : platform_(this), controller_(platform_)
+    : super(&gMetaClass), platform_(this), controller_(platform_)
 {
+    gMetaClass.instanceConstructed();
 }
 
 bool NvidiaGpuService::start(IOService *provider)
