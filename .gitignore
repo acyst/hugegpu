@@ -1,0 +1,33 @@
+# Build output
+/build/
+build/
+*.o
+*.a
+*.so
+*.dylib
+*.dSYM/
+*.kext/
+
+# SDK compile output (scripts/compile-kext-sdk.sh)
+build/sdk-*/
+
+# CMake and Xcode
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+CTestTestfile.cmake
+Testing/
+DerivedData/
+*.xcodeproj/
+*.xcworkspace/
+xcuserdata/
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# macOS
+.DS_Store

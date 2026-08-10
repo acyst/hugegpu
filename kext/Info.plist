@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+    "https://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>English</string>
+    <key>CFBundleExecutable</key>
+    <string>HugeGpuKext</string>
+    <key>CFBundleIdentifier</key>
+    <string>org.hugegpu.driver.HugeGpuKext</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundleName</key>
+    <string>HugeGpuKext</string>
+    <key>CFBundlePackageType</key>
+    <string>KEXT</string>
+    <key>CFBundleShortVersionString</key>
+    <string>0.1.0</string>
+    <key>CFBundleVersion</key>
+    <string>0.1.0</string>
+    <key>HugeGpuPersonalityStatus</key>
+    <string>DisabledUntilTargetPciIdsAreApproved</string>
+    <key>HugeGpuTargetMacosVersion</key>
+    <string>26.0</string>
+    <key>HugeGpuTargetMacosBuild</key>
+    <string>25A353</string>
+    <key>HugeGpuTargetKdk</key>
+    <string>Kernel Debug Kit 26 build 25A353</string>
+    <key>HugeGpuTargetGpu</key>
+    <string>NVIDIA GeForce RTX 2080 (TU104)</string>
+    <key>HugeGpuKpiVersionStatus</key>
+    <string>PendingKdkVerification</string>
+    <key>IOKitPersonalities</key>
+    <dict/>
+    <key>OSBundleLibraries</key>
+    <dict>
+        <key>com.apple.kpi.iokit</key>
+        <string>8.0.0</string>
+        <key>com.apple.kpi.libkern</key>
+        <string>8.0.0</string>
+    </dict>
+</dict>
+</plist>

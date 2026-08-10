@@ -1,0 +1,81 @@
+name: Compile Kext Against macOS SDK
+
+on:
+  workflow_dispatch:
+    inputs:
+      arch:
+        description: "Kext target architecture"
+        required: false
+        default: arm64
+  push:
+    paths:
+      - "kext/**"
+      - "shared/**"
+      - "scripts/compile-kext-sdk.sh"
+      - ".github/workflows/compile-kext-sdk.yml"
+  pull_request:
+    paths:
+      - "kext/**"
+      - "shared/**"
+      - "scripts/compile-kext-sdk.sh"
+      - ".github/workflows/compile-kext-sdk.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  sdk-compile:
+    runs-on: macos-26
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          sw_vers
+          xcodebuild -version
+          echo "SDK: $(xcrun --sdk macosx --show-sdk-path)"
+
+      - name: Compile kext against macOS SDK
+        id: compile
+        run: |
+          bash scripts/compile-kext-sdk.sh "${{ inputs.arch || 'arm64' }}"
+
+      - name: Publish compile summary
+        if: always()
+        run: |
+          result="build/sdk-${{ inputs.arch || 'arm64' }}/kext-compile-result.json"
+          if test -f "$result"; then
+            python3 - "$result" <<'PY'
+          import json
+          import os
+          import sys
+          from pathlib import Path
+
+          report = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          summary = [
+              "## Kext SDK Compile",
+              "",
+              f"- Status: `{report['status']}`",
+              f"- Link: `{report['link']}`",
+              f"- Architecture: `{report['architecture']}`",
+              f"- SDK version: `{report['sdk']['version']}`",
+              f"- Host build: `{report['host']['host_build']}`",
+              "",
+              "Evidence level is sdk-compiled only; KDK, signing, loading, and",
+              "hardware verification are separate stages.",
+          ]
+          with Path(os.environ["GITHUB_STEP_SUMMARY"]).open(
+              "a", encoding="utf-8"
+          ) as stream:
+              stream.write("\n".join(summary) + "\n")
+          PY
+          fi
+
+      - name: Upload SDK compile artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: HugeGpuKext-sdk-${{ inputs.arch || 'arm64' }}-${{ github.run_id }}
+          path: build/sdk-${{ inputs.arch || 'arm64' }}/
+          if-no-files-found: error
