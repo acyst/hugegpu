@@ -47,6 +47,13 @@ SOURCES=(
 # Baseline from docs/05 section 6.2 plus the SDK header probe flags. SDK
 # framework paths are -isystem so SDK-internal warnings do not fail -Werror;
 # -Werror applies to project code only.
+#
+# Include order is load-bearing: the Kernel.framework Headers and PrivateHeaders
+# MUST precede the user-space usr/include. If usr/include is searched first,
+# <string.h> resolves to the user-space _strings.h and its ffs()/fls() clash
+# with the kernel libkern.h declarations, and the kernel ptrauth macros
+# (OS_PTRAUTH_SIGNED_PTR, XNU_PTRAUTH_SIGNED_FUNCTION_PTR) degrade to empty and
+# fail to parse (observed on macos-26-arm64, macOS 26.5.2 / Xcode 26.6).
 COMMON_FLAGS=(
     -arch "${ARCH}"
     -isysroot "${SDKROOT}"
@@ -68,10 +75,10 @@ COMMON_FLAGS=(
     -Wall -Wextra -Werror
     -O1
     -I"${ROOT}"
-    -isystem "${SDKROOT}/usr/include"
     -isystem "${SDKROOT}/System/Library/Frameworks/Kernel.framework/Headers"
     -isystem "${SDKROOT}/System/Library/Frameworks/Kernel.framework/PrivateHeaders"
     -isystem "${SDKROOT}/System/Library/Frameworks/IOKit.framework/Headers"
+    -isystem "${SDKROOT}/usr/include"
 )
 
 echo "==> arch:      ${ARCH}"
