@@ -22,15 +22,31 @@
     <key>HugeGpuPersonalityStatus</key>
     <string>DisabledUntilTargetPciIdsAreApproved</string>
     <key>HugeGpuTargetMacosVersion</key>
-    <string>26.0</string>
+    <string>26.5.2</string>
     <key>HugeGpuTargetMacosBuild</key>
-    <string>25A353</string>
+    <string>25F84</string>
     <key>HugeGpuTargetKdk</key>
-    <string>Kernel Debug Kit 26 build 25A353</string>
+    <string>Kernel Debug Kit 26.5.2 build 25F84</string>
+    <key>HugeGpuTargetKdkInstallPath</key>
+    <string>/Library/Developer/KDKs/KDK_26.5.2_25F84.kdk</string>
+    <key>HugeGpuTargetKdkInstalledOn</key>
+    <string>2026-08-11</string>
+    <key>HugeGpuTargetKdkSha256</key>
+    <string>faef4393becf65c88a2791770904909babf1826d23d2ea478bf878a6417851ab</string>
+    <key>HugeGpuHostMacosBuild</key>
+    <string>25F84</string>
+    <key>HugeGpuHostMacosVersion</key>
+    <string>26.5.2</string>
+    <key>HugeGpuHostKernelVersion</key>
+    <string>Darwin 25.5.0 (xnu-12377.121.10~1/RELEASE_ARM64_VMAPPLE)</string>
+    <key>HugeGpuHostMismatchStatus</key>
+    <string>KdkTargetMatchesHost26.5.2_25F84_LoadStillDeferred</string>
     <key>HugeGpuTargetGpu</key>
     <string>NVIDIA GeForce RTX 2080 (TU104)</string>
     <key>HugeGpuKpiVersionStatus</key>
-    <string>PendingKdkVerification</string>
+    <string>VerifiedAgainstKdk26.5.2_25F84</string>
+    <key>HugeGpuKpiVersionSource</key>
+    <string>Matches IOPCIFamily.kext OSBundleLibraries in KDK_26.5.2_25F84</string>
     <key>IOKitPersonalities</key>
     <dict/>
     <key>OSBundleLibraries</key>

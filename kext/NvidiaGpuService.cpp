@@ -3,24 +3,10 @@
 
 #define super IOService
 
-// OSDefineMetaClass rather than OSDefineMetaClassAndStructors because this
-// class has a custom constructor. The AndStructors form also defines the
-// default constructor (xnu libkern/c++/OSMetaClass.h, OSDefineBasicStructors),
-// which would collide with the explicit definition below. alloc() and the
-// constructor are therefore defined manually in the shape the AndStructors
-// macro would generate.
-OSDefineMetaClass(NvidiaGpuService, IOService);
-
-OSObject *NvidiaGpuService::MetaClass::alloc() const
-{
-    return new NvidiaGpuService;
-}
-
-NvidiaGpuService::NvidiaGpuService()
-    : super(&gMetaClass), platform_(this), controller_(platform_)
-{
-    gMetaClass.instanceConstructed();
-}
+// The real IOKit macro declares and defines the complete constructor/meta-class
+// surface. The member objects are bound to this service in start(), after the
+// standard IOKit construction phase has completed.
+OSDefineMetaClassAndStructors(NvidiaGpuService, IOService);
 
 bool NvidiaGpuService::start(IOService *provider)
 {
@@ -28,6 +14,8 @@ bool NvidiaGpuService::start(IOService *provider)
         return false;
     }
     provider_ = provider;
+    platform_.setService(this);
+    controller_.setPlatform(&platform_);
     platform_.setProvider(provider);
 
     // The current development personality is LifecycleOnly. The PciSnapshot

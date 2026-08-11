@@ -12,6 +12,8 @@
 
 class IOService : public OSObject {
 public:
+    inline static OSMetaClass gMetaClass = {};
+
     IOService() = default;
 
     explicit IOService(const OSMetaClass *metaClass)
@@ -27,6 +29,11 @@ public:
     uint32_t shimClassTag() const override
     {
         return kShimTagIOService;
+    }
+
+    const OSMetaClass *getMetaClass() const override
+    {
+        return &gMetaClass;
     }
 
     virtual bool start(IOService *provider)

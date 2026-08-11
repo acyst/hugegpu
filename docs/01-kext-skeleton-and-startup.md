@@ -24,8 +24,8 @@ conditions, but must not implement their hardware behavior.
 Implementation may begin only when the following are available:
 
 - A target macOS version and matching KDK have been selected. The current
-  selection is macOS 26.0 (build `25A353`) with `Kernel Debug Kit 26 build
-  25A353`; see `docs/05-kdk-configuration-and-platform-bringup.md`.
+  selection is macOS 26.5.2 (build `25F84`) with `Kernel Debug Kit 26.5.2
+  build 25F84`; see `docs/05-kdk-configuration-and-platform-bringup.md`.
 - The Kext can be loaded for development. Signing is deferred for bring-up:
   with SIP disabled under Permissive Security, kext signatures are not enforced
   during AuxKC generation (Apple Platform Security, "Securely extending the
@@ -343,11 +343,14 @@ service for superclass balancing and registration. The service (`NvidiaGpuServic
 constructs the adapter and the portable controller and delegates every lifecycle
 method to the controller.
 
-On this Linux host the real service, adapter, and platform wrapper sources are
-compiled and mock-tested against the mock-only IOKit shim under `kext/shim`
-(Section 20.8). That result is host/mock-tested only. It is not a KDK build;
-the shim never enters the target Kext, and every shim declaration remains an
-unverified KDK API candidate recorded in `docs/05` Section 9.
+The real service, adapter, and platform wrapper sources are compiled and
+mock-tested against the mock-only IOKit shim under `kext/shim` (Section 20.8).
+That result is host/mock-tested only. The separate
+`hugegpu_kext_kdk_probe` target now also compiles all Gate A/B production
+sources against the real SDK Kernel.framework headers for arm64 with
+`-mkernel`; that result is `compiled` only, not linked or loadable. The shim
+never enters the target Kext, and every shim declaration remains tied to a
+pinned source reference recorded in `docs/05` Section 9.
 
 Cleanup continuation is dependency-aware:
 

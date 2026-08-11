@@ -2,11 +2,11 @@
 
 ## Part 7: Host-Testable Kext Development on a Non-macOS Workspace
 
-Status: decision recorded; P0-P3 implemented and host/mock-tested; KDK build and
-hardware execution deferred
+Status: decision recorded; P0-P3 implemented and host/mock-tested; real SDK
+arm64 compile probe passed; KDK link/load and hardware execution deferred
 
-This document records the decision to advance the Kext implementation while the
-workspace has no macOS host or installed KDK. It defines the two-layer
+This document records the decision to advance the Kext implementation while KDK
+load/run validation remains unavailable. It defines the two-layer
 decoupling, the ownership boundaries, the evidence classification, the static
 discipline, the migration and rollback impact, and the first actions a macOS
 host must take to close the gap. It is both the implementation plan for the
@@ -15,8 +15,7 @@ Section 2.
 
 ## 1. Decision
 
-Temporarily decouple Kext implementation work from the KDK on the Linux-only
-workspace:
+Temporarily decouple Kext implementation work from KDK load/run validation:
 
 - Keep every IOKit touchpoint behind exactly one adapter class
   (`KextStartupPlatform`), so that `StartupController`, `NvidiaGpuService`, and
@@ -28,16 +27,16 @@ workspace:
   Kext, and every shim declaration remains an unverified KDK API candidate
   recorded in `docs/05` Section 9.
 
-This is an implementation-ordering decision. It does not authorize a KDK build,
-a kext load, or any hardware access, and it does not change Gate A/B acceptance.
+This is an implementation-ordering decision. It does not authorize a Kext load
+or any hardware access, and it does not change Gate A/B acceptance. A separate
+compile-only probe is now authorized and recorded in `docs/05`.
 
 ## 2. Problem Statement
 
-The workspace is Termux Linux with no macOS host and no KDK. Before this
-decision, the Kext IOKit-coupled sources could not compile or run in any form on
-this host. Waiting for a macOS host would block service wiring, the adapter, and
-the platform wrapper entirely. The project therefore could not validate the
-largest untested fraction of the Gate A/B code.
+Before the current macOS host was available, the Kext IOKit-coupled sources
+could only compile against the mock shim. The active KDK `25F84` now matches
+the current macOS 26.5.2 host. The arm64e bundle link passes, but signing,
+staging, load, and hardware acceptance remain separate gates.
 
 ## 3. Two-Layer Decoupling
 
@@ -49,7 +48,7 @@ The approach separates the interface from the build environment:
    cleanup. The service delegates every lifecycle method to the controller. See
    `docs/01-kext-skeleton-and-startup.md` Section 7.
 2. Compile seam: `kext/shim` provides KDK-shaped minimal mock headers so the
-   same production sources compile on Linux with `-Werror`. Host mock tests then
+   same production sources compile with `-Werror`. Host mock tests then
    run the real classes, not parallel reimplementations.
 
 The compile seam is what makes the interface seam testable: without it, the
@@ -93,9 +92,9 @@ classified:
   `docs/05` Section 9 checklist; PCI command-register read/write behavior is
   pending the `docs/01` Section 26.3 audit. No unverified fact is encoded as a
   register write, mask, polling condition, or lifecycle assumption.
-- No hardware-confirmed claim is made. Shim and mock-test results are never
-  described as compiled, hardware-verified, or functional against a real
-  device.
+- No hardware-confirmed claim is made. Shim and mock-test results are reported
+  as host/mock-tested; the real SDK probe is reported as `compiled` only, never
+  hardware-verified or functional against a real device.
 
 ## 6. Static Discipline
 
@@ -121,6 +120,14 @@ The following checks must remain clean in every change:
 - P1: `kext/shim` with minimal IOKit, IOPCIFamily, and libkern headers plus
   `Shim.cpp` factory hooks; CMake option `HUGEGPU_BUILD_KEXT_SHIM` (default ON)
   and the `hugegpu_kext_shimmed` static library.
+- P1.5: shim macro expansion aligned with the real
+  `libkern/c++/OSMetaClass.h`; `StartupController` and
+  `KextStartupPlatform` are default-constructible for the real IOKit primary
+  constructor; `NvidiaGpuService` uses `OSDefineMetaClassAndStructors`.
+- P1.6: CMake option `HUGEGPU_BUILD_KEXT_KDK_PROBE` (default OFF) and
+  `hugegpu_kext_kdk_probe`, plus the matching-KDK bundle script, which compiled
+  all 14 Gate A/B production sources for arm64e with `-mkernel` against the
+  real SDK headers on 2026-08-11.
 - P2: mock tests `tests/mock/NvidiaGpuServiceTests.cpp`,
   `tests/mock/PciDeviceTests.cpp`, and `tests/mock/MmioRegionTests.cpp` over the
   real sources, detailed in `docs/01-kext-skeleton-and-startup.md` Section 20.8.
@@ -137,19 +144,22 @@ the shim macro form matches the real `xnu` macro shape.
 The following cannot be validated on this host and are explicitly out of scope
 for this document:
 
-- Real header ABI and API signatures (`docs/05` Section 9 checklist).
-- `-mkernel` compilation, KDK linking, and KPI versions in `Info.plist`.
+- KDK linking and KPI/runtime compatibility beyond the compile probe.
 - Kext load, service match, and AuxKC generation.
 - Real work-loop and command-gate concurrency and ownership semantics.
 - PCI configuration space and MMIO hardware behavior (Gate A/B on target
   hardware).
-- Equivalence of shim semantics with the real `xnu` macro and class behavior.
+- Hardware equivalence of shim semantics with real `xnu` class behavior.
+
+The real SDK arm64 `-mkernel` compile probe closes compile-time header shape
+coverage. It does not close KDK linking, AuxKC generation, Kext loading, or
+hardware behavior.
 
 ## 9. Risks and Mitigations
 
 | Risk | Mitigation |
 | --- | --- |
-| Shim and real header drift | Pinned local references; KDK compile plus shim diff is an explicit Gate A acceptance item |
+| Shim and real header drift | Pinned local references; real SDK compile plus shim macro alignment is an explicit Gate A acceptance item |
 | False green (host pass does not mean device ready) | Wording discipline and `docs/deferred-tests-gate-ab.md` |
 | Shim semantics differ from real `xnu` behavior | Documented per-declaration; KDK build verifies |
 | Maintenance burden of the shim surface | Surface minimized to one adapter's needs; new declarations require a pinned reference first |
@@ -159,9 +169,9 @@ for this document:
 
 Migration to a KDK host:
 
-- Compile the same sources against the real KDK headers. Only
-  `KextStartupPlatform`, `kext/Info.plist`, and the target build files change.
-  The controller, service logic, and host tests are unaffected.
+- Compile the same sources against the real SDK/KDK environment using
+  `hugegpu_kext_kdk_probe`. The probe is compile-only; a matching macOS build
+  is still required before link/load validation.
 - Resolve each fail-closed operation in `KextStartupPlatform` only after the
   `docs/01` Section 26.3 and `docs/05` Section 9 audits pass.
 
@@ -174,13 +184,14 @@ Rollback:
   no device or compatibility risk.
 
 The primary migration risk is API drift between the shim and the real headers;
-the first KDK build is the diff gate that closes it.
+the real SDK compile probe closes compile-time drift, while link/load and
+runtime behavior remain open.
 
 ## 11. KDK First Actions
 
 When a macOS host with the recorded KDK is available:
 
-1. Diff every shim declaration against the installed KDK headers using the
+1. Re-run `hugegpu_kext_kdk_probe`, then diff every shim declaration against the installed KDK headers using the
    `docs/05` Section 9 checklist.
 2. Resolve the fail-closed PCI command-mutation, BAR0 mapping, and identity
    operations in `KextStartupPlatform` after the `docs/01` Section 26.3 audit.

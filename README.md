@@ -5,10 +5,11 @@ GPU driver stack on Apple Silicon macOS. The initial hardware target is one
 Turing GPU connected through a Thunderbolt PCIe enclosure.
 
 The project now has a minimal Gate A/B worktree and a host-tested portable core.
-The real Kext IOKit-coupled sources compile only against a mock-only IOKit shim
-(`kext/shim`) for host/mock tests; they have not compiled against a KDK, loaded,
-or passed a hardware test. The `Info.plist` intentionally contains no matching
-personality.
+The real Kext IOKit-coupled sources compile against the mock-only IOKit shim
+(`kext/shim`) for host/mock tests and now compile/link as an arm64e development
+bundle against the matching macOS 26.5.2 KDK (`25F84`). The Kext has not been
+signed, loaded, or hardware-tested. The `Info.plist` intentionally contains no
+matching personality.
 
 ## Start Here
 

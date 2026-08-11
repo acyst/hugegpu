@@ -14,8 +14,6 @@ class NvidiaGpuService : public IOService {
     OSDeclareDefaultStructors(NvidiaGpuService);
 
 public:
-    NvidiaGpuService();
-
     bool start(IOService *provider) override;
     void stop(IOService *provider) override;
     bool willTerminate(IOService *provider, IOOptionBits options) override;

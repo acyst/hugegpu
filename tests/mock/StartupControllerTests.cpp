@@ -334,12 +334,23 @@ void expectCleanupRetry(hugegpu::test::TestContext &context,
     HG_EXPECT(context, platform.callCount(failureOperation) == 2);
 }
 
+void testUnboundControllerFailsClosed(hugegpu::test::TestContext &context)
+{
+    StartupController controller;
+
+    HG_EXPECT(context, !controller.start(StartupMode::LifecycleOnly));
+    HG_EXPECT(context, controller.state() == DeviceState::Constructed);
+    HG_EXPECT(context, controller.firstError() == StartupError::InvalidTransition);
+    HG_EXPECT(context, !controller.shutdownStarted());
+}
+
 } // namespace
 
 int main()
 {
     hugegpu::test::TestContext context;
 
+    testUnboundControllerFailsClosed(context);
     testSuccessfulMode(context, StartupMode::LifecycleOnly);
     testSuccessfulMode(context, StartupMode::PciSnapshot);
     testSuccessfulMode(context, StartupMode::Bar0Identity);

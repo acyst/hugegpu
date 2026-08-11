@@ -33,9 +33,16 @@ constexpr uint64_t kKextDriverBuildId = UINT64_C(0x4847503030313030);
 // calls them.
 class KextStartupPlatform final : public StartupPlatform {
 public:
+    KextStartupPlatform() = default;
+
     explicit KextStartupPlatform(NvidiaGpuService *service)
         : service_(service)
     {
+    }
+
+    void setService(NvidiaGpuService *service)
+    {
+        service_ = service;
     }
 
     void setProvider(IOService *provider)
@@ -75,7 +82,7 @@ public:
     }
 
 private:
-    NvidiaGpuService *service_;
+    NvidiaGpuService *service_ = nullptr;
     IOService *provider_ = nullptr;
     IOPCIDevice *pciDevice_ = nullptr;
     PciDevice pci_;

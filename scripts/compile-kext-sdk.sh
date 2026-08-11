@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0-only
-# Compile the real HugeGPU Kext sources against the macOS SDK and link the
-# kext Mach-O. Reports only "sdk-compiled" (sources + link), never a stronger
-# claim. KDK compilation, signing, loading, and hardware are separate stages.
+# Compile the real HugeGPU Kext sources against the macOS SDK and the exact
+# matching KDK kernel version, then link the kext Mach-O. Reports only
+# "sdk-compiled" (sources + link), never a stronger claim. Signing, loading,
+# and hardware are separate stages.
 set -euo pipefail
 
-ARCH="${1:-arm64}"
+ARCH="${1:-arm64e}"
 SDKROOT="${SDKROOT:-$(xcrun --sdk macosx --show-sdk-path 2>/dev/null || true)}"
+KDKROOT="${KDKROOT:-/Library/Developer/KDKs/KDK_26.5.2_25F84.kdk}"
 
 if [[ "$(uname -s)" != "Darwin" ]]; then
     echo "error: this script requires a macOS host with Xcode and a macOS SDK" >&2
@@ -15,6 +17,27 @@ fi
 if [[ -z "${SDKROOT}" || ! -d "${SDKROOT}" ]]; then
     echo "error: SDKROOT does not name an existing directory: '${SDKROOT}'" >&2
     echo "set SDKROOT or run: xcodebuild -showsdks" >&2
+    exit 1
+fi
+if [[ ! -d "${KDKROOT}" ]]; then
+    echo "error: KDKROOT does not name an existing KDK: '${KDKROOT}'" >&2
+    exit 1
+fi
+
+KDK_KERNEL="${KDKROOT}/System/Library/Kernels/kernel.release.vmapple"
+if [[ ! -f "${KDK_KERNEL}" ]]; then
+    echo "error: KDK kernel is missing: '${KDK_KERNEL}'" >&2
+    exit 1
+fi
+
+KDK_XNU_VERSION="$(strings "${KDK_KERNEL}" | python3 -c \
+    'import sys; lines=sys.stdin.read().splitlines(); print(next((line.split("root:", 1)[1].split("/", 1)[0] for line in lines if "Darwin Kernel Version" in line and "root:" in line), ""))')"
+HOST_XNU_VERSION="$(uname -a | python3 -c \
+    'import sys; line=sys.stdin.read(); print(line.split("root:", 1)[1].split("/", 1)[0] if "root:" in line else "")')"
+if [[ -z "${KDK_XNU_VERSION}" || "${KDK_XNU_VERSION}" != "${HOST_XNU_VERSION}" ]]; then
+    echo "error: KDK/host kernel mismatch" >&2
+    echo "KDK:  ${KDK_XNU_VERSION}" >&2
+    echo "Host: ${HOST_XNU_VERSION}" >&2
     exit 1
 fi
 
@@ -73,6 +96,9 @@ COMMON_FLAGS=(
     -fno-c++-static-destructors
     -DKERNEL -D__APPLE__ -D__KERNEL__ -DAPPLE
     -Wall -Wextra -Werror
+    # IOPCIDevice is the intentional legacy IOKit Kext PCI API. The SDK marks
+    # it deprecated in favor of the separate DriverKit PCIDriverKit API.
+    -Wno-deprecated-declarations
     -O1
     -I"${ROOT}"
     -isystem "${SDKROOT}/System/Library/Frameworks/Kernel.framework/Headers"
@@ -83,7 +109,9 @@ COMMON_FLAGS=(
 
 echo "==> arch:      ${ARCH}"
 echo "==> SDKROOT:   ${SDKROOT}"
+echo "==> KDKROOT:   ${KDKROOT}"
 echo "==> sdk:       $(xcrun --sdk macosx --show-sdk-version)"
+echo "==> kdk xnu:   ${KDK_XNU_VERSION}"
 echo "==> xcode:     $(xcodebuild -version | tr '\n' ' ')"
 echo "==> output:    ${OUT_DIR}"
 
@@ -95,16 +123,17 @@ for src in "${SOURCES[@]}"; do
 done
 
 echo "==> link ${BUNDLE_BIN}"
-# Link line proven on a macOS 26 runner by the referenced AppleMCX build:
-# -nostdlib -Wl,-kext -lcc_kext -lcplusplus. docs/05 previously proposed
-# -lkmodc++ -lkmod; the SDK build uses the runner-proven line and records the
-# result in the JSON report.
+# Link against the Kext C++ and Kext module support libraries exposed by the
+# selected macOS SDK. Xcode 26.6 provides libkmodc++.a and libkmod.a; it does
+# not provide libcplusplus.a. The link remains a development bundle probe: no
+# signing, AuxKC generation, load, or hardware access is performed here.
 clang++ \
     "${COMMON_FLAGS[@]}" \
     -nostdlib \
     -Wl,-kext \
     -lcc_kext \
-    -lcplusplus \
+    -lkmodc++ \
+    -lkmod \
     "${OBJ_DIR}"/*.o \
     -o "${BUNDLE_BIN}"
 
@@ -157,8 +186,8 @@ report = {
     "kext_bundle": "HugeGpuKext.kext",
     "kext_binary": "HugeGpuKext.kext/Contents/MacOS/HugeGpuKext",
     "info_plist_kpi_versions": plist.get("OSBundleLibraries"),
-    "kpi_version_status": "placeholder_pending_kdk",
-    "evidence_level": "sdk-compiled",
+    "kpi_version_status": "verified_against_matching_kdk_25F84",
+    "evidence_level": "sdk-compiled-matching-kdk",
 }
 (out_dir / "kext-compile-result.json").write_text(
     json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8"

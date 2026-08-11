@@ -5,7 +5,8 @@ namespace hugegpu {
 
 bool StartupController::start(StartupMode mode)
 {
-    if (startAttempted_ || stateMachine_.state() != DeviceState::Constructed) {
+    if (platform_ == nullptr || startAttempted_ ||
+        stateMachine_.state() != DeviceState::Constructed) {
         stateMachine_.preserveError(StartupError::InvalidTransition);
         return false;
     }
@@ -13,7 +14,7 @@ bool StartupController::start(StartupMode mode)
     mode = normalizeMode(mode);
     eventState_.recordTransition(EventId::StartEntered, DeviceState::Constructed);
 
-    if (!platform_.startSuperclass()) {
+    if (!platform_->startSuperclass()) {
         stateMachine_.preserveError(StartupError::SuperStartFailed);
         recordError(StartupError::SuperStartFailed);
         return false;
@@ -23,14 +24,14 @@ bool StartupController::start(StartupMode mode)
         return failStart(StartupError::None);
     }
 
-    if (!platform_.validateProvider()) {
+    if (!platform_->validateProvider()) {
         return failStart(StartupError::ProviderValidationFailed);
     }
     if (!stateMachine_.transition(DeviceState::ProviderValidated)) {
         return failStart(StartupError::None);
     }
 
-    if (!platform_.openProvider()) {
+    if (!platform_->openProvider()) {
         return failStart(StartupError::ProviderOpenFailed);
     }
     ownership_.providerOpened = true;
@@ -39,11 +40,11 @@ bool StartupController::start(StartupMode mode)
     }
     eventState_.recordTransition(EventId::ProviderOpened, DeviceState::ProviderOpened);
 
-    if (!platform_.createWorkLoop()) {
+    if (!platform_->createWorkLoop()) {
         return failStart(StartupError::WorkLoopCreationFailed);
     }
     ownership_.workLoopCreated = true;
-    if (!platform_.attachCommandGate()) {
+    if (!platform_->attachCommandGate()) {
         return failStart(StartupError::CommandGateCreationFailed);
     }
     ownership_.commandGateAttached = true;
@@ -57,7 +58,7 @@ bool StartupController::start(StartupMode mode)
     }
 
     ownership_.busMasterVerificationRequired = true;
-    if (!platform_.disableBusMaster()) {
+    if (!platform_->disableBusMaster()) {
         return failStart(StartupError::BusMasterDisableFailed);
     }
     ownership_.busMasterDisableVerified = true;
@@ -67,7 +68,7 @@ bool StartupController::start(StartupMode mode)
     eventState_.recordTransition(EventId::BusMasterDisableVerified,
                                  DeviceState::BusMasterDisabled);
 
-    if (!platform_.capturePciSnapshot()) {
+    if (!platform_->capturePciSnapshot()) {
         return failStart(StartupError::PciSnapshotRejected);
     }
     if (!stateMachine_.transition(DeviceState::PciSnapshotReady)) {
@@ -81,7 +82,8 @@ bool StartupController::start(StartupMode mode)
     }
 
     bool memorySpaceChanged = false;
-    const bool memorySpaceEnabled = platform_.enableMemorySpace(&memorySpaceChanged);
+    const bool memorySpaceEnabled =
+        platform_->enableMemorySpace(&memorySpaceChanged);
     ownership_.memorySpaceChanged = memorySpaceChanged;
     if (!memorySpaceEnabled) {
         return failStart(StartupError::MemorySpaceEnableFailed);
@@ -92,7 +94,7 @@ bool StartupController::start(StartupMode mode)
     eventState_.recordTransition(EventId::MemorySpaceEnableVerified,
                                  DeviceState::MemorySpaceEnabled);
 
-    if (!platform_.mapBar0()) {
+    if (!platform_->mapBar0()) {
         return failStart(StartupError::Bar0MapFailed);
     }
     ownership_.bar0Mapped = true;
@@ -101,7 +103,7 @@ bool StartupController::start(StartupMode mode)
     }
     eventState_.recordTransition(EventId::Bar0MapCompleted, DeviceState::Bar0Mapped);
 
-    if (!platform_.readIdentity()) {
+    if (!platform_->readIdentity()) {
         return failStart(StartupError::IdentityInvalid);
     }
     if (!stateMachine_.transition(DeviceState::IdentityKnown)) {
@@ -114,9 +116,9 @@ bool StartupController::start(StartupMode mode)
 
 bool StartupController::publishDiagnostics(StartupMode mode)
 {
-    if (!platform_.publishDiagnosticSnapshot(mode,
-                                             DeviceState::DiagnosticReady,
-                                             eventState_.snapshot())) {
+    if (!platform_->publishDiagnosticSnapshot(mode,
+                                              DeviceState::DiagnosticReady,
+                                              eventState_.snapshot())) {
         return failStart(StartupError::DiagnosticPublishFailed);
     }
     ownership_.diagnosticSnapshotPublished = true;
@@ -133,7 +135,7 @@ bool StartupController::publishDiagnostics(StartupMode mode)
         return failStart(StartupError::None);
     }
 
-    if (!platform_.registerService()) {
+    if (!platform_->registerService()) {
         return failStart(StartupError::ServiceRegistrationFailed);
     }
     ownership_.serviceRegistered = true;
@@ -217,23 +219,23 @@ bool StartupController::executeCleanupAction(CleanupAction action)
 {
     switch (action) {
     case CleanupAction::WithdrawService:
-        return platform_.withdrawService();
+        return platform_->withdrawService();
     case CleanupAction::ReleaseDiagnosticSnapshot:
-        return platform_.releaseDiagnosticSnapshot();
+        return platform_->releaseDiagnosticSnapshot();
     case CleanupAction::UnmapBar0:
-        return platform_.unmapBar0();
+        return platform_->unmapBar0();
     case CleanupAction::RestoreMemorySpacePolicy:
-        return platform_.restoreMemorySpacePolicy();
+        return platform_->restoreMemorySpacePolicy();
     case CleanupAction::VerifyBusMasterDisabled:
-        return platform_.verifyBusMasterDisabled();
+        return platform_->verifyBusMasterDisabled();
     case CleanupAction::RemoveCommandGate:
-        return platform_.removeCommandGate();
+        return platform_->removeCommandGate();
     case CleanupAction::ReleaseWorkLoop:
-        return platform_.releaseWorkLoop();
+        return platform_->releaseWorkLoop();
     case CleanupAction::CloseProvider:
-        return platform_.closeProvider();
+        return platform_->closeProvider();
     case CleanupAction::BalanceSuperStop:
-        return platform_.stopSuperclass();
+        return platform_->stopSuperclass();
     }
     return false;
 }

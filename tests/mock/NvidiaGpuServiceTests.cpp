@@ -25,6 +25,30 @@ namespace {
 
 using NvidiaGpuService = ::NvidiaGpuService;
 
+class ServiceHandle {
+public:
+    ServiceHandle()
+        : service_(static_cast<NvidiaGpuService *>(
+              NvidiaGpuService::gMetaClass.alloc()))
+    {
+    }
+
+    ~ServiceHandle()
+    {
+        if (service_ != nullptr) {
+            service_->release();
+        }
+    }
+
+    NvidiaGpuService *operator->() const
+    {
+        return service_;
+    }
+
+private:
+    NvidiaGpuService *service_;
+};
+
 void restoreShimFactories()
 {
     hugegpu::shim::setWorkLoopFactory(nullptr);
@@ -34,15 +58,15 @@ void restoreShimFactories()
 void testStartStopSuccess(hugegpu::test::TestContext &context)
 {
     FakeIOPCIDevice provider;
-    NvidiaGpuService service;
+    ServiceHandle service;
 
-    HG_EXPECT(context, service.start(&provider));
-    HG_EXPECT(context, service.deviceState() == DeviceState::Registered);
-    HG_EXPECT(context, !service.shutdownComplete());
+    HG_EXPECT(context, service->start(&provider));
+    HG_EXPECT(context, service->deviceState() == DeviceState::Registered);
+    HG_EXPECT(context, !service->shutdownComplete());
     HG_EXPECT(context, provider.openCount == 1);
-    HG_EXPECT(context, service.snapshotPublished());
+    HG_EXPECT(context, service->snapshotPublished());
 
-    const auto &store = service.diagnosticSnapshotStore();
+    const auto &store = service->diagnosticSnapshotStore();
     HG_EXPECT(context, store.published());
     HG_EXPECT(context, store.online());
     HugeGpuDiagnosticSnapshot snapshot = {};
@@ -62,35 +86,35 @@ void testStartStopSuccess(hugegpu::test::TestContext &context)
     HG_EXPECT(context, snapshot.commandAfterMemoryEnable == 0);
     HG_EXPECT(context, snapshot.bar0LengthBytes == 0);
 
-    service.stop(&provider);
-    HG_EXPECT(context, service.deviceState() == DeviceState::Stopped);
-    HG_EXPECT(context, service.shutdownComplete());
+    service->stop(&provider);
+    HG_EXPECT(context, service->deviceState() == DeviceState::Stopped);
+    HG_EXPECT(context, service->shutdownComplete());
     HG_EXPECT(context, provider.closeCount == 1);
     HG_EXPECT(context, !store.published());
     HG_EXPECT(context, !store.online());
-    HG_EXPECT(context, !service.snapshotPublished());
+    HG_EXPECT(context, !service->snapshotPublished());
 }
 
 void testInvalidProvider(hugegpu::test::TestContext &context)
 {
     FakeIOService nonPciProvider;
-    NvidiaGpuService service;
-    HG_EXPECT(context, !service.start(&nonPciProvider));
-    HG_EXPECT(context, service.deviceState() == DeviceState::Stopped);
-    HG_EXPECT(context, service.shutdownComplete());
+    ServiceHandle service;
+    HG_EXPECT(context, !service->start(&nonPciProvider));
+    HG_EXPECT(context, service->deviceState() == DeviceState::Stopped);
+    HG_EXPECT(context, service->shutdownComplete());
 
-    NvidiaGpuService nullProviderService;
-    HG_EXPECT(context, !nullProviderService.start(nullptr));
+    ServiceHandle nullProviderService;
+    HG_EXPECT(context, !nullProviderService->start(nullptr));
 }
 
 void testOpenFailure(hugegpu::test::TestContext &context)
 {
     FakeIOPCIDevice provider;
     provider.openSucceeds = false;
-    NvidiaGpuService service;
+    ServiceHandle service;
 
-    HG_EXPECT(context, !service.start(&provider));
-    HG_EXPECT(context, service.deviceState() == DeviceState::Stopped);
+    HG_EXPECT(context, !service->start(&provider));
+    HG_EXPECT(context, service->deviceState() == DeviceState::Stopped);
     HG_EXPECT(context, provider.openCount == 1);
     HG_EXPECT(context, provider.closeCount == 0);
 }
@@ -101,9 +125,9 @@ void testWorkLoopCreationFailure(hugegpu::test::TestContext &context)
         []() -> IOWorkLoop * { return nullptr; });
 
     FakeIOPCIDevice provider;
-    NvidiaGpuService service;
-    HG_EXPECT(context, !service.start(&provider));
-    HG_EXPECT(context, service.deviceState() == DeviceState::Stopped);
+    ServiceHandle service;
+    HG_EXPECT(context, !service->start(&provider));
+    HG_EXPECT(context, service->deviceState() == DeviceState::Stopped);
     HG_EXPECT(context, provider.openCount == 1);
     HG_EXPECT(context, provider.closeCount == 1);
 
@@ -119,9 +143,9 @@ void testCommandGateCreationFailure(hugegpu::test::TestContext &context)
         [](IOService *) -> IOCommandGate * { return nullptr; });
 
     FakeIOPCIDevice provider;
-    NvidiaGpuService service;
-    HG_EXPECT(context, !service.start(&provider));
-    HG_EXPECT(context, service.deviceState() == DeviceState::Stopped);
+    ServiceHandle service;
+    HG_EXPECT(context, !service->start(&provider));
+    HG_EXPECT(context, service->deviceState() == DeviceState::Stopped);
     HG_EXPECT(context, fakeWorkLoop.addCount == 0);
     HG_EXPECT(context, fakeWorkLoop.releaseCount == 1);
     HG_EXPECT(context, provider.closeCount == 1);
@@ -140,9 +164,9 @@ void testCommandGateAttachFailure(hugegpu::test::TestContext &context)
         [&fakeGate](IOService *) -> IOCommandGate * { return &fakeGate; });
 
     FakeIOPCIDevice provider;
-    NvidiaGpuService service;
-    HG_EXPECT(context, !service.start(&provider));
-    HG_EXPECT(context, service.deviceState() == DeviceState::Stopped);
+    ServiceHandle service;
+    HG_EXPECT(context, !service->start(&provider));
+    HG_EXPECT(context, service->deviceState() == DeviceState::Stopped);
     HG_EXPECT(context, fakeWorkLoop.addCount == 1);
     HG_EXPECT(context, fakeWorkLoop.removeCount == 0);
     HG_EXPECT(context, fakeGate.releaseCount == 1);
@@ -162,13 +186,13 @@ void testRepeatedShutdownIdempotent(hugegpu::test::TestContext &context)
         [&fakeGate](IOService *) -> IOCommandGate * { return &fakeGate; });
 
     FakeIOPCIDevice provider;
-    NvidiaGpuService service;
-    HG_EXPECT(context, service.start(&provider));
+    ServiceHandle service;
+    HG_EXPECT(context, service->start(&provider));
     HG_EXPECT(context, fakeWorkLoop.addCount == 1);
 
-    service.stop(&provider);
-    HG_EXPECT(context, service.shutdownComplete());
-    HG_EXPECT(context, service.deviceState() == DeviceState::Stopped);
+    service->stop(&provider);
+    HG_EXPECT(context, service->shutdownComplete());
+    HG_EXPECT(context, service->deviceState() == DeviceState::Stopped);
     HG_EXPECT(context, fakeWorkLoop.removeCount == 1);
     HG_EXPECT(context, fakeGate.releaseCount == 1);
     HG_EXPECT(context, fakeWorkLoop.releaseCount == 1);
@@ -177,7 +201,7 @@ void testRepeatedShutdownIdempotent(hugegpu::test::TestContext &context)
     const unsigned int closeAfterStop = provider.closeCount;
     const unsigned int gateReleaseAfterStop = fakeGate.releaseCount;
     const unsigned int workLoopReleaseAfterStop = fakeWorkLoop.releaseCount;
-    service.stop(&provider);
+    service->stop(&provider);
     HG_EXPECT(context, provider.closeCount == closeAfterStop);
     HG_EXPECT(context, fakeGate.releaseCount == gateReleaseAfterStop);
     HG_EXPECT(context, fakeWorkLoop.releaseCount == workLoopReleaseAfterStop);
@@ -189,41 +213,41 @@ void testLifecycleTerminationMethods(hugegpu::test::TestContext &context)
 {
     {
         FakeIOPCIDevice provider;
-        NvidiaGpuService service;
-        HG_EXPECT(context, service.start(&provider));
-        HG_EXPECT(context, service.willTerminate(&provider, 0));
-        HG_EXPECT(context, service.shutdownComplete());
+        ServiceHandle service;
+        HG_EXPECT(context, service->start(&provider));
+        HG_EXPECT(context, service->willTerminate(&provider, 0));
+        HG_EXPECT(context, service->shutdownComplete());
         HG_EXPECT(context, provider.closeCount == 1);
-        service.stop(&provider);
+        service->stop(&provider);
         HG_EXPECT(context, provider.closeCount == 1);
     }
 
     {
         FakeIOPCIDevice provider;
-        NvidiaGpuService service;
-        HG_EXPECT(context, service.start(&provider));
+        ServiceHandle service;
+        HG_EXPECT(context, service->start(&provider));
         bool defer = true;
-        HG_EXPECT(context, service.didTerminate(&provider, 0, &defer));
+        HG_EXPECT(context, service->didTerminate(&provider, 0, &defer));
         HG_EXPECT(context, !defer);
-        HG_EXPECT(context, service.shutdownComplete());
+        HG_EXPECT(context, service->shutdownComplete());
         HG_EXPECT(context, provider.closeCount == 1);
     }
 
     {
         FakeIOPCIDevice provider;
-        NvidiaGpuService service;
-        HG_EXPECT(context, service.start(&provider));
-        service.systemWillShutdown(0);
-        HG_EXPECT(context, service.shutdownComplete());
+        ServiceHandle service;
+        HG_EXPECT(context, service->start(&provider));
+        service->systemWillShutdown(0);
+        HG_EXPECT(context, service->shutdownComplete());
         HG_EXPECT(context, provider.closeCount == 1);
     }
 
     {
         FakeIOPCIDevice provider;
-        NvidiaGpuService service;
-        HG_EXPECT(context, service.start(&provider));
-        service.free();
-        HG_EXPECT(context, service.shutdownComplete());
+        ServiceHandle service;
+        HG_EXPECT(context, service->start(&provider));
+        service->free();
+        HG_EXPECT(context, service->shutdownComplete());
         HG_EXPECT(context, provider.closeCount == 1);
     }
 }

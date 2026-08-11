@@ -6,7 +6,7 @@ on:
       arch:
         description: "Kext target architecture"
         required: false
-        default: arm64
+        default: arm64e
   push:
     paths:
       - "kext/**"
@@ -39,12 +39,12 @@ jobs:
       - name: Compile kext against macOS SDK
         id: compile
         run: |
-          bash scripts/compile-kext-sdk.sh "${{ inputs.arch || 'arm64' }}"
+           bash scripts/compile-kext-sdk.sh "${{ inputs.arch || 'arm64e' }}"
 
       - name: Publish compile summary
         if: always()
         run: |
-          result="build/sdk-${{ inputs.arch || 'arm64' }}/kext-compile-result.json"
+           result="build/sdk-${{ inputs.arch || 'arm64e' }}/kext-compile-result.json"
           if test -f "$result"; then
             python3 - "$result" <<'PY'
           import json
@@ -76,6 +76,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: HugeGpuKext-sdk-${{ inputs.arch || 'arm64' }}-${{ github.run_id }}
-          path: build/sdk-${{ inputs.arch || 'arm64' }}/
+           name: HugeGpuKext-sdk-${{ inputs.arch || 'arm64e' }}-${{ github.run_id }}
+           path: build/sdk-${{ inputs.arch || 'arm64e' }}/
           if-no-files-found: error

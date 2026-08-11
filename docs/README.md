@@ -24,12 +24,12 @@ architecture, lifecycle, DMA, or shutdown plans that constrain it.
 | Part | Gates | Document | Plan coverage |
 | --- | --- | --- | --- |
 | 1 | A-K | [Scope and Architecture][architecture] | Current baseline |
-| 2 | A-B | [Kext Skeleton and Safe Startup][startup] | Portable core + service/adapter mock-tested; KDK build deferred |
+| 2 | A-B | [Kext Skeleton and Safe Startup][startup] | Portable core + service/adapter mock-tested; real SDK arm64 compile probe passed; load deferred |
 | 3 | C-D | [Interrupt and DMA Bring-Up][interrupt-dma] | Complete for current design scope |
 | 4 | E | [Firmware and GSP Bring-Up][gsp] | Complete for current design scope |
 | 5 | F | [Memory Management and GPU VM][memory-vm] | In progress |
-| 6 | KDK | [KDK Configuration and Platform Bring-Up][kdk] | Target macOS 26.0 / RTX 2080 selected; build deferred |
-| 7 | A-K | [Kext Host Decoupling and Mock-Only Shim][host-shim] | Decision recorded; P0-P3 implemented; host/mock-tested |
+| 6 | KDK | [KDK Configuration and Platform Bring-Up][kdk] | KDK 26.5.2 (`25F84`) installed and matched; arm64e bundle link passed; signing/load deferred |
+| 7 | A-K | [Kext Host Decoupling and Mock-Only Shim][host-shim] | Decision recorded; shim macro-aligned; host/mock-tested + real SDK compile-probed |
 
 Plan coverage does not mean compiled, host-tested, mock-tested, or
 hardware-verified. No implementation status is inferred from this table.
@@ -121,7 +121,7 @@ acceptance evidence is recorded.
 
 | Gate | Required result | Owning plan | Document status |
 | --- | --- | --- | --- |
-| A | Kext lifecycle with no DMA enable | [Part 2][startup] | Portable core + service mock-tested |
+| A | Kext lifecycle with no DMA enable | [Part 2][startup] | Portable core + service mock-tested; matching KDK 25F84 bundle link passed; load deferred |
 | B | Stable bounded BAR0 identity reads | [Part 2][startup] | Decoder and validators host-tested |
 | C | Configure, mask, disable, and drain one interrupt source | [Part 3][interrupt-dma] | Plan written |
 | D | Validate one Apple IOMMU mapping with Bus Master disabled | [Part 3][interrupt-dma] | Plan written |

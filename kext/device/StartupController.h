@@ -49,9 +49,16 @@ public:
 
 class StartupController {
 public:
+    StartupController() = default;
+
     explicit StartupController(StartupPlatform &platform)
-        : platform_(platform)
+        : platform_(&platform)
     {
+    }
+
+    void setPlatform(StartupPlatform *platform)
+    {
+        platform_ = platform;
     }
 
     bool start(StartupMode mode);
@@ -108,7 +115,7 @@ private:
     static EventId errorEventId(StartupError error);
     void recordError(StartupError error);
 
-    StartupPlatform &platform_;
+    StartupPlatform *platform_ = nullptr;
     DeviceStateMachine stateMachine_;
     DiagnosticEventState eventState_;
     StartupOwnership ownership_ = {};
