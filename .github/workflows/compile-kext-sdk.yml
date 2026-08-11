@@ -85,6 +85,32 @@ jobs:
           KDKROOT="$HUGEGPU_KDKROOT" \
             bash scripts/compile-kext-sdk.sh "${{ inputs.arch || 'arm64e' }}"
 
+      - name: Build and run diagnostic tools (deferred path expected)
+        run: |
+          set -euo pipefail
+          cmake -S . -B build/host -DCMAKE_BUILD_TYPE=Debug \
+            -DHUGEGPU_BUILD_KEXT_KDK_PROBE=OFF
+          cmake --build build/host --parallel \
+            --target gpu-lifecycle-test gpu-pci-snapshot gpu-bar0-identity
+          set +e
+          ./build/host/gpu-lifecycle-test --iterations 1 --timeout-ms 1000 \
+            --json "$RUNNER_TEMP/lifecycle.json"
+          status=$?
+          set -e
+          # No Kext is loaded on the runner, so the tools must report
+          # deferred with exit 2 (docs/07 Section 7.2).
+          test "$status" -eq 2
+          python3 - "$RUNNER_TEMP/lifecycle.json" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          report = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          assert report["status"] == "deferred", report
+          assert report["hardware_access"] is False, report
+          assert report["protocol_version"] == 1, report
+          PY
+
       - name: Publish compile summary
         if: always()
         run: |

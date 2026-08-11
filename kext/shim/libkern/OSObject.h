@@ -129,6 +129,7 @@ enum ShimClassTag : uint32_t {
     kShimTagIOCommandGate,
     kShimTagIOMemoryMap,
     kShimTagIOMemoryDescriptor,
+    kShimTagIOUserClient,
 };
 
 class OSObject {

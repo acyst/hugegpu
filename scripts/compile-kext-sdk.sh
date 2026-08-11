@@ -65,6 +65,7 @@ SOURCES=(
     kext/diagnostics/DiagnosticEventState.cpp
     kext/diagnostics/DiagnosticProtocol.cpp
     kext/diagnostics/DiagnosticSnapshot.cpp
+    kext/diagnostics/DiagnosticUserClient.cpp
 )
 
 # Baseline from docs/05 section 6.2 plus the SDK header probe flags. SDK

@@ -50,9 +50,14 @@ Result:
   acquisition point, unified idempotent shutdown, snapshot publication, and
   `MmioRegion` read guards. This is host/mock testing only; it is not a KDK
   build, and the shim never enters the target Kext.
+- `DiagnosticUserClientTests`: passed. The real `DiagnosticUserClient` and
+  `NvidiaGpuService::newUserClient` are exercised against the shim
+  `IOUserClient`: all four protocol selectors, published/offline/not-published
+  states, malformed and bad-argument rejection, repeated-query immutability,
+  single-client enforcement, and clientClose re-entry.
 - Compiler warnings are errors for the host library and tests.
-- A separate ASan and UBSan build passed the same twenty-three CTest targets.
-- A separate Release build passed the same twenty-three CTest targets with
+- A separate ASan and UBSan build passed the same twenty-four CTest targets.
+- A separate Release build passed the same twenty-four CTest targets with
   warnings treated as errors.
 
 Sanitizer command:
@@ -119,7 +124,12 @@ Covered host invariants include:
   device IDs fail closed.
 - The three hardware tools now parse a bounded CLI, write a stable JSON schema,
   and report a deferred status with `hardware_access: false` when no IOKit
-  transport is available.
+  transport is available. On macOS the tools use `IokitDiagnosticTransport`
+  and the shared host-tested `ToolRun` query loop; each tool falls back to
+  the deferred JSON result when the Kext is not loaded (docs/07 Section 7.2).
+- `ToolRunTests`: passed for the shared bounded query loop (success, failure
+  injection, protocol-version and snapshot-mode mismatch, and timeout
+  budget).
 - The Gate B MMIO allowlist contains exactly typed `BOOT0` and `BOOT1` 32-bit
   reads, both gated to exactly the `Bar0Mapped` acquisition state.
 - Identity stability validation uses three bounded sample pairs and rejects

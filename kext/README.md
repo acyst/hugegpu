@@ -52,8 +52,16 @@ Current status:
 - `DiagnosticProtocol` implements the read-only version, snapshot, driver-state,
   and health-check selectors from `shared/abi/ProtocolAbi.h`. Its dispatch core
   validates every request and only copies immutable store data; no hardware or
-  platform access occurs. A future KDK UserClient marshals checked structures
-  into this core.
+  platform access occurs.
+- `DiagnosticUserClient` is the KDK `IOUserClient` boundary: it marshals
+  `ProtocolAbi.h` structures into the `DiagnosticProtocol` core through one
+  dispatch entry point, enforces a single client on `NvidiaGpuService`, and
+  never touches hardware. It is host/mock-tested against the shim and
+  compiles against the real KDK headers (docs/07 Section 7.1).
+- `IokitDiagnosticTransport` (`tools/common/`) lets the hardware tools reach
+  the published service on macOS. All three tools prefer it and report
+  `deferred` when the Kext is not loaded; the shared bounded query loop
+  (`ToolRun`) is host-tested (docs/07 Section 7.2).
 - `SupportedDevices` holds the project-owned device table. The RTX 2080 entries
   (`0x1e82`, `0x1e87`, `0x1e90`, TU104) carry exact source references and are
   marked not hardware-verified; unknown device IDs fail closed.

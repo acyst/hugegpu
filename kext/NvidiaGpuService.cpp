@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #include "kext/NvidiaGpuService.h"
 
+#include "kext/diagnostics/DiagnosticUserClient.h"
+
 #define super IOService
 
 // The real IOKit macro declares and defines the complete constructor/meta-class
@@ -92,4 +94,48 @@ bool NvidiaGpuService::snapshotPublished() const
 const hugegpu::DiagnosticSnapshotStore &NvidiaGpuService::diagnosticSnapshotStore() const
 {
     return platform_.snapshotStore();
+}
+
+IOReturn NvidiaGpuService::newUserClient(task_t owningTask,
+                                         void *securityID,
+                                         UInt32 type,
+                                         OSDictionary *properties,
+                                         IOUserClient **handler)
+{
+    if (handler == nullptr) {
+        return kIOReturnBadArgument;
+    }
+    *handler = nullptr;
+
+    if (type != HUGEGPU_USERCLIENT_TYPE_DIAGNOSTIC) {
+        return kIOReturnBadArgument;
+    }
+    if (userClient_ != nullptr) {
+        return kIOReturnExclusiveAccess;
+    }
+
+    DiagnosticUserClient *client = new DiagnosticUserClient;
+    if (client == nullptr ||
+        !client->initWithTask(owningTask, securityID, type, properties)) {
+        if (client != nullptr) {
+            client->release();
+        }
+        return kIOReturnNoMemory;
+    }
+    client->setService(this);
+    client->setStore(&platform_.snapshotStore(), hugegpu::kKextDriverBuildId);
+
+    // The +1 from new transfers to the caller through *handler; the service
+    // stores only the pointer for the single-client check. clientClose clears
+    // it before IOKit releases the object (docs/07 Section 13.6).
+    userClient_ = client;
+    *handler = client;
+    return kIOReturnSuccess;
+}
+
+void NvidiaGpuService::releaseUserClient(DiagnosticUserClient *client)
+{
+    if (userClient_ == client) {
+        userClient_ = nullptr;
+    }
 }

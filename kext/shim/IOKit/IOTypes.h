@@ -21,7 +21,20 @@ typedef uint32_t IOOptionBits;
 typedef uint64_t IOByteCount;
 typedef uint64_t IOVirtualAddress;
 typedef uint64_t mach_vm_address_t;
+typedef uint32_t UInt32;
+typedef uint16_t UInt16;
+typedef uint8_t UInt8;
 
+// Mach task port used by IOService::newUserClient. The shim never dereferences
+// it; the shape follows xnu mach/error.h and IOKit/IOService.h.
+typedef void *task_t;
+
+// Values match IOKit/IOReturn.h (sys_iokit 0x38, sub_iokit_common 0).
 constexpr IOReturn kIOReturnSuccess = 0;
+constexpr IOReturn kIOReturnError = static_cast<int32_t>(0xe00002bcU);
+constexpr IOReturn kIOReturnNoMemory = static_cast<int32_t>(0xe00002bdU);
+constexpr IOReturn kIOReturnBadArgument = static_cast<int32_t>(0xe00002c2U);
+constexpr IOReturn kIOReturnExclusiveAccess = static_cast<int32_t>(0xe00002c5U);
+constexpr IOReturn kIOReturnUnsupported = static_cast<int32_t>(0xe00002c7U);
 
 #endif

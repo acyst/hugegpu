@@ -132,7 +132,7 @@ The following checks must remain clean in every change:
 - P2: mock tests `tests/mock/NvidiaGpuServiceTests.cpp`,
   `tests/mock/PciDeviceTests.cpp`, and `tests/mock/MmioRegionTests.cpp` over the
   real sources, detailed in `docs/01-kext-skeleton-and-startup.md` Section 20.8.
-- The suite is 23 CTest targets, all passing in three variants: Debug host,
+- The suite is 24 CTest targets, all passing in three variants: Debug host,
   Release, and ASan+UBSan.
 
 The mock testing caught a real defect: the shim's `OSDynamicCast` compared
@@ -205,7 +205,7 @@ When a macOS host with the recorded KDK is available:
 
 This scope is complete only when all of the following hold:
 
-- All three build variants pass the 23 CTest targets.
+- All three build variants pass the 24 CTest targets.
 - Static red lines in Section 6 are clean.
 - Wording discipline is verified: no shim or mock result is described as
   `compiled`, hardware-verified, or functional against a real device.

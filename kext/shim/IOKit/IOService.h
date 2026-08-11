@@ -10,6 +10,9 @@
 
 #include "kext/shim/libkern/OSObject.h"
 
+class IOUserClient;
+class OSDictionary;
+
 class IOService : public OSObject {
 public:
     inline static OSMetaClass gMetaClass = {};
@@ -77,6 +80,22 @@ public:
 
     virtual void registerService()
     {
+    }
+
+    virtual IOReturn newUserClient(task_t owningTask,
+                                   void *securityID,
+                                   UInt32 type,
+                                   OSDictionary *properties,
+                                   IOUserClient **handler)
+    {
+        (void)owningTask;
+        (void)securityID;
+        (void)type;
+        (void)properties;
+        if (handler != nullptr) {
+            *handler = nullptr;
+        }
+        return kIOReturnUnsupported;
     }
 };
 

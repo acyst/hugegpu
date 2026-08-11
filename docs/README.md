@@ -30,7 +30,7 @@ architecture, lifecycle, DMA, or shutdown plans that constrain it.
 | 5 | F | [Memory Management and GPU VM][memory-vm] | In progress |
 | 6 | KDK | [KDK Configuration and Platform Bring-Up][kdk] | KDK 26.5.2 (`25F84`) installed and matched; arm64e bundle link passed; signing/load deferred |
 | 7 | A-K | [Kext Host Decoupling and Mock-Only Shim][host-shim] | Decision recorded; shim macro-aligned; host/mock-tested + real SDK compile-probed |
-| 8 | A | [Gate A Deployment and Signing][gate-a-deploy] | Plan written; implementation not started |
+| 8 | A | [Gate A Deployment and Signing][gate-a-deploy] | P2 (UserClient + transport) implemented; tools deferred path CI-checked; P0/P1/P3 deferred |
 
 Plan coverage does not mean compiled, host-tested, mock-tested, or
 hardware-verified. No implementation status is inferred from this table.

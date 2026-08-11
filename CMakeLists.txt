@@ -54,7 +54,19 @@ target_compile_options(hugegpu_gate_ab PRIVATE
 add_library(hugegpu_tools_common STATIC
     tools/common/ToolJson.cpp
     tools/common/ToolOptions.cpp
+    tools/common/ToolRun.cpp
 )
+
+if(APPLE)
+    # User-space IOKit transport for the diagnostic tools (docs/07 Section 7
+    # and 13.7). macOS-only: kept out of the portable host library on other
+    # platforms so host/sanitizer builds remain self-contained.
+    target_sources(hugegpu_tools_common PRIVATE
+        tools/common/IokitDiagnosticTransport.cpp)
+    target_link_libraries(hugegpu_tools_common PUBLIC
+        "-framework IOKit"
+        "-framework CoreFoundation")
+endif()
 
 target_include_directories(hugegpu_tools_common PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}
@@ -81,6 +93,7 @@ if(HUGEGPU_BUILD_KEXT_SHIM)
         kext/platform/KextStartupPlatform.cpp
         kext/platform/MmioRegion.cpp
         kext/platform/PciDevice.cpp
+        kext/diagnostics/DiagnosticUserClient.cpp
         kext/shim/Shim.cpp
     )
     target_include_directories(hugegpu_kext_shimmed PUBLIC
@@ -137,6 +150,7 @@ if(HUGEGPU_BUILD_KEXT_KDK_PROBE)
         kext/diagnostics/DiagnosticEventState.cpp
         kext/diagnostics/DiagnosticProtocol.cpp
         kext/diagnostics/DiagnosticSnapshot.cpp
+        kext/diagnostics/DiagnosticUserClient.cpp
         kext/device/DeviceIdentity.cpp
         kext/device/IdentityRegisters.cpp
         kext/device/PciSnapshot.cpp
@@ -193,7 +207,8 @@ if(HUGEGPU_BUILD_HOST_TESTS)
             StartupCleanupTests
             SupportedDeviceTests
             ToolJsonTests
-            ToolOptionsTests)
+            ToolOptionsTests
+            ToolRunTests)
         if(test_name MATCHES "^Startup.*Tests$")
             set(test_source tests/mock/${test_name}.cpp)
         else()
@@ -238,7 +253,8 @@ if(HUGEGPU_BUILD_HOST_TESTS)
         foreach(kext_test IN ITEMS
                 NvidiaGpuServiceTests
                 PciDeviceTests
-                MmioRegionTests)
+                MmioRegionTests
+                DiagnosticUserClientTests)
             add_executable(${kext_test} tests/mock/${kext_test}.cpp)
             target_link_libraries(${kext_test} PRIVATE hugegpu_kext_shimmed)
             target_compile_options(${kext_test} PRIVATE

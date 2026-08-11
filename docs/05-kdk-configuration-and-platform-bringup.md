@@ -363,9 +363,9 @@ compatibility exception. Both exceptions are limited to the KDK probe target.
 ## 10. Tests and Diagnostics
 
 - Host and mock Gate A/B tests must remain green after adapter changes. The
-  suite is 23 targets, including `NvidiaGpuServiceTests`, `PciDeviceTests`, and
-  `MmioRegionTests`, which compile and run the real Kext IOKit-coupled sources
-  against the mock-only `kext/shim`.
+  suite is 24 targets, including `NvidiaGpuServiceTests`, `PciDeviceTests`,
+  `MmioRegionTests`, and `DiagnosticUserClientTests`, which compile and run
+  the real Kext IOKit-coupled sources against the mock-only `kext/shim`.
 - The three hardware tools keep a deferred status on the current host but now
   implement a bounded CLI, a stable JSON result schema, and a
   `DiagnosticTransport` abstraction. On macOS a KDK `IokitDiagnosticTransport`

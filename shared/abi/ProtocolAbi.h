@@ -9,6 +9,13 @@
 
 #define HUGEGPU_DIAGNOSTIC_PROTOCOL_VERSION 1U
 
+// UserClient connection type and external-method selector for the diagnostic
+// boundary. The outer method selector is fixed to the single dispatch entry;
+// the protocol selector is validated inside the request body by
+// DiagnosticProtocol::dispatch (docs/07 Section 13.4).
+#define HUGEGPU_USERCLIENT_TYPE_DIAGNOSTIC 0U
+#define HUGEGPU_USERCLIENT_METHOD_DISPATCH 0U
+
 typedef uint32_t HugeGpuProtocolStatus;
 enum {
     kHugeGpuProtocolStatusSuccess = 0,

@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #include "tools/common/DeferredTool.h"
 #include "tools/common/DiagnosticTransport.h"
+#include "tools/common/ToolJson.h"
+#include "tools/common/ToolOptions.h"
+#include "tools/common/ToolRun.h"
+
+#if defined(__APPLE__)
+#include "tools/common/IokitDiagnosticTransport.h"
+#endif
 
 int main(int argc, char **argv)
 {
@@ -17,11 +24,35 @@ int main(int argc, char **argv)
         return 0;
     }
 
+#if defined(__APPLE__)
+    hugegpu::tools::IokitDiagnosticTransport transport;
+#else
     hugegpu::tools::UnavailableTransport transport;
+#endif
     if (!transport.available()) {
         return hugeGpuDeferredTool(toolName,
-                                   "PciSnapshot IOKit transport is not implemented",
+                                   "PciSnapshot IOKit service is not reachable",
                                    options);
     }
-    return 0;
+
+    const hugegpu::tools::ToolRunResult run =
+        hugegpu::tools::runBoundedQueries(
+            transport,
+            options.iterations,
+            options.timeoutMs,
+            kHugeGpuDiagnosticModePciSnapshot);
+    const hugegpu::tools::ToolResult result = {
+        toolName,
+        run.succeeded ? "passed" : "failed",
+        run.failureReason,
+        true,
+        options.seed,
+        options.iterations,
+        options.timeoutMs,
+        HUGEGPU_DIAGNOSTIC_ABI_VERSION,
+        HUGEGPU_DIAGNOSTIC_PROTOCOL_VERSION,
+        run.driverBuildId,
+    };
+    hugegpu::tools::writeToolResultJson(stdout, result);
+    return run.succeeded ? 0 : 1;
 }
