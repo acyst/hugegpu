@@ -182,9 +182,6 @@ snapshot validator rejects any PCI device ID not present in this table.
   libraries.
   Status: `arm64e` bundle link passed; `libkmodc++`/`libkmod` expose
   `arm64e.kernel`, while an `arm64` link ignores those libraries.
-- The matching KDK is installed and recognized by `kmutil`.
-  Status: active KDK `25F84` installed 2026-08-11 at
-  `/Library/Developer/KDKs/KDK_26.5.2_25F84.kdk`; SHA256 verified (Section 2.2).
 - The RTX 2080 card's PCI device ID and subsystem ID are captured and match an
   approved supported-device table entry.
   Status: still TBD at Gate B; no hardware captured yet.
@@ -216,7 +213,9 @@ snapshot validator rejects any PCI device ID not present in this table.
 - Recommended: an Xcode project using `WRAPPER_EXTENSION = kext` and
   `SDKROOT` pointing at the KDK, following the layout of the pinned
   `iopcifamily/AppleSamplePCI` and `xnu/libkern/kmod/libkmod.xcodeproj`.
-- `ARCHS = arm64` for Apple Silicon.
+- `ARCHS = arm64e` for Apple Silicon. Confirmed 2026-08-11: the matching-KDK
+  script and the arm64e Kext bundle link pass only with `arm64e`; an `arm64`
+  link ignores `libkmodc++`/`libkmod`.
 - The Linux `CMakeLists.txt` in this workspace builds the portable host core
   and, with `HUGEGPU_BUILD_KEXT_SHIM=ON`, compiles the real IOKit-coupled Kext
   sources against the mock-only shim under `kext/shim` for host/mock testing.
@@ -243,14 +242,19 @@ Baseline flags to verify against the selected KDK's compiler:
 -std=gnu++17
 ```
 
-Link against `-lkmodc++ -lkmod`. Each flag is confirmed against the KDK before
+Link against `-lcc_kext -lkmodc++ -lkmod`. Confirmed 2026-08-11 on Xcode 26.6
+for the arm64e bundle link: `-lcc_kext` provides the Kext C++ runtime, and
+`libkmodc++`/`libkmod` expose the `arm64e.kernel` support; Xcode 26.6 does not
+provide `libcplusplus`. Each flag is confirmed against the selected KDK before
 adoption; the list is a baseline, not a substitute for verification.
 
 ### 6.3 Info.plist
 
-- `OSBundleLibraries` KPI versions must be replaced with the values the
-  installed KDK reports. The current `8.0.0` values in `kext/Info.plist` are
-  stale placeholders.
+- `OSBundleLibraries` KPI versions are read from a comparable kext in the
+  installed KDK. Verified 2026-08-11: `8.0.0` for `com.apple.kpi.iokit` and
+  `com.apple.kpi.libkern` matches `IOPCIFamily.kext` in KDK_26.5.2_25F84
+  (Section 2.3); `kext/Info.plist` records `HugeGpuKpiVersionStatus =
+  VerifiedAgainstKdk26.5.2_25F84`.
 - The target configuration keys added in this change are documented in
   `kext/Info.plist` and mirrored in `kext/README.md`.
 
@@ -317,7 +321,7 @@ resolved. The real adapter, service, and platform wrapper sources are compiled
 against the mock-only IOKit shim under `kext/shim`
 (`hugegpu_kext_shimmed` target) and are host/mock-tested. The separate
 `hugegpu_kext_kdk_probe` target compiles the same production sources against
-the real SDK Kernel.framework headers with arm64 `-mkernel` flags; this is a
+the real SDK Kernel.framework headers with arm64e `-mkernel` flags; this is a
 compile-only probe and the shim never enters the target Kext.
 
 ## 9. KDK API Verification Checklist
@@ -363,7 +367,7 @@ compatibility exception. Both exceptions are limited to the KDK probe target.
 ## 10. Tests and Diagnostics
 
 - Host and mock Gate A/B tests must remain green after adapter changes. The
-  suite is 24 targets, including `NvidiaGpuServiceTests`, `PciDeviceTests`,
+  suite is 25 targets, including `NvidiaGpuServiceTests`, `PciDeviceTests`,
   `MmioRegionTests`, and `DiagnosticUserClientTests`, which compile and run
   the real Kext IOKit-coupled sources against the mock-only `kext/shim`.
 - The three hardware tools keep a deferred status on the current host but now
@@ -387,9 +391,9 @@ The KDK bring-up passes only when:
   separate security, personality, provider, and hardware prerequisites.
 - `kext/Info.plist` KPI versions match the KDK.
   Status: `8.0.0` verified against `IOPCIFamily.kext` in the installed KDK.
-- The Gate A/B Kext compiles for arm64 with warnings as errors except recorded
+- The Gate A/B Kext compiles for arm64e with warnings as errors except recorded
   KDK exceptions.
-  Status: `compiled` achieved 2026-08-11 by the matching-KDK script (14 Gate
+  Status: `compiled` achieved 2026-08-11 by the matching-KDK script (15 Gate
   A/B production sources, arm64e, `-mkernel`, warnings-as-errors with the two
   recorded header exceptions) and an arm64e Kext bundle link. This is not a
   signed or loadable Kext.
@@ -453,9 +457,7 @@ Unverified risks: KDK ABI, signing/security boot config, provider ownership,
 - Exact signing and entitlement requirements for the selected macOS 26 release.
   Still TBD.
 - Behavior of the selected KDK for each item in Section 9.
-  Compile-time portions are closed by the arm64 probe; runtime ownership,
-  register behavior, BAR mapping, and UserClient behavior remain pending.
-  Compile-time portions are closed by the arm64 probe; runtime ownership,
+  Compile-time portions are closed by the arm64e probe; runtime ownership,
   register behavior, BAR mapping, and UserClient behavior remain pending.
 - A signed and loadable Kext on the matching host.
   Still TBD; no personality is enabled and no hardware acceptance has run.

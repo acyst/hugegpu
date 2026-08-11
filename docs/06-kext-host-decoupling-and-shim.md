@@ -127,12 +127,14 @@ The following checks must remain clean in every change:
   constructor; `NvidiaGpuService` uses `OSDefineMetaClassAndStructors`.
 - P1.6: CMake option `HUGEGPU_BUILD_KEXT_KDK_PROBE` (default OFF) and
   `hugegpu_kext_kdk_probe`, plus the matching-KDK bundle script, which compiled
-  all 14 Gate A/B production sources for arm64e with `-mkernel` against the
+  all 15 Gate A/B production sources for arm64e with `-mkernel` against the
   real SDK headers on 2026-08-11.
 - P2: mock tests `tests/mock/NvidiaGpuServiceTests.cpp`,
-  `tests/mock/PciDeviceTests.cpp`, and `tests/mock/MmioRegionTests.cpp` over the
-  real sources, detailed in `docs/01-kext-skeleton-and-startup.md` Section 20.8.
-- The suite is 24 CTest targets, all passing in three variants: Debug host,
+  `tests/mock/PciDeviceTests.cpp`, `tests/mock/MmioRegionTests.cpp`, and
+  `tests/mock/DiagnosticUserClientTests.cpp` over the real sources, detailed in
+  `docs/01-kext-skeleton-and-startup.md` Section 20.8 and
+  `docs/07-gate-a-deployment-and-signing.md` Section 7.1.
+- The suite is 25 CTest targets, all passing in three variants: Debug host,
   Release, and ASan+UBSan.
 
 The mock testing caught a real defect: the shim's `OSDynamicCast` compared
@@ -152,7 +154,7 @@ for this document:
   hardware).
 - Hardware equivalence of shim semantics with real `xnu` class behavior.
 
-The real SDK arm64 `-mkernel` compile probe closes compile-time header shape
+The real SDK arm64e `-mkernel` compile probe closes compile-time header shape
 coverage. It does not close KDK linking, AuxKC generation, Kext loading, or
 hardware behavior.
 
@@ -179,8 +181,9 @@ Migration to a KDK host:
 Rollback:
 
 - Remove `kext/shim` and the `HUGEGPU_BUILD_KEXT_SHIM` option. Production Kext
-  sources are unchanged. The three service/adapter mock tests are removed with
-  the shim.
+  sources are unchanged. The mock tests that depend on the shim
+  (`NvidiaGpuServiceTests`, `PciDeviceTests`, `MmioRegionTests`,
+  `DiagnosticUserClientTests`) are removed with it.
 - No shipped ABI or hardware behavior depends on the shim, so rollback carries
   no device or compatibility risk.
 
@@ -197,7 +200,8 @@ When a macOS host with the recorded KDK is available:
 2. Resolve the fail-closed PCI command-mutation, BAR0 mapping, and identity
    operations in `KextStartupPlatform` after the `docs/01` Section 26.3 audit.
 3. Set the KPI versions in `kext/Info.plist` from the installed KDK.
-4. Build for arm64 with warnings as errors and record the result as `compiled`.
+4. Build for arm64e with warnings as errors and record the result as
+   `compiled`.
 5. Proceed to Gate A then Gate B on target hardware per
    `docs/01-kext-skeleton-and-startup.md` Section 21.
 
@@ -205,7 +209,7 @@ When a macOS host with the recorded KDK is available:
 
 This scope is complete only when all of the following hold:
 
-- All three build variants pass the 24 CTest targets.
+- All three build variants pass the 25 CTest targets.
 - Static red lines in Section 6 are clean.
 - Wording discipline is verified: no shim or mock result is described as
   `compiled`, hardware-verified, or functional against a real device.
@@ -221,8 +225,12 @@ This scope is complete only when all of the following hold:
 - `kext/platform/PciDevice.*`, `kext/platform/MmioRegion.*`: wrappers included
   in the shimmed build.
 - `tests/mock/ShimFakes.h`, `tests/mock/NvidiaGpuServiceTests.cpp`,
-  `tests/mock/PciDeviceTests.cpp`, `tests/mock/MmioRegionTests.cpp`.
-- `CMakeLists.txt`: `HUGEGPU_BUILD_KEXT_SHIM` and `hugegpu_kext_shimmed`.
+  `tests/mock/PciDeviceTests.cpp`, `tests/mock/MmioRegionTests.cpp`,
+  `tests/mock/DiagnosticUserClientTests.cpp`.
+- `kext/diagnostics/DiagnosticUserClient.*`, `kext/shim/IOKit/IOUserClient.h`.
+- `CMakeLists.txt`: `HUGEGPU_BUILD_KEXT_SHIM`, `hugegpu_kext_shimmed`, and
+  `HUGEGPU_BUILD_KEXT_KDK_PROBE`/`hugegpu_kext_kdk_probe`.
+- `scripts/compile-kext-sdk.sh`: matching-KDK arm64e bundle compile/link.
 
 ## 14. Related Documents
 

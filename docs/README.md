@@ -153,6 +153,7 @@ The concise authoritative Gate definitions remain in
 | Basic GPU initialization feasibility | [Basic Initialization][basic-initialization] |
 | KDK target and platform adapter | [KDK Configuration][kdk], [KDK API Checklist][kdk-checklist] |
 | Host-testable kext and mock shim | [Host Decoupling Decision][host-shim], [Adapter Mapping][adapter-mapping] |
+| IOKit macro alignment and KDK probe | [ADR 0001][adr-0001] |
 | Interrupt lifecycle | [Interrupt Components][interrupt-components], [Interrupt Teardown][interrupt-teardown] |
 | Interrupt isolation | [Quiet Window][quiet-window], [Storm Protection][storm-protection] |
 | Apple IOMMU mapping | [DMA Components][dma-components], [Prepare Mapping][prepare-mapping] |
@@ -289,6 +290,7 @@ When advancing a document or Gate, update all applicable records:
 [kdk]: 05-kdk-configuration-and-platform-bringup.md
 [host-shim]: 06-kext-host-decoupling-and-shim.md
 [gate-a-deploy]: 07-gate-a-deployment-and-signing.md
+[adr-0001]: adr/0001-kdk-compile-probe-and-io-kit-macro-alignment.md
 [project-goal]: 00-scope-and-architecture.md#1-project-goal
 [baseline-target]: 00-scope-and-architecture.md#2-baseline-target
 [non-goals]: 00-scope-and-architecture.md#3-explicit-non-goals-for-initial-bring-up

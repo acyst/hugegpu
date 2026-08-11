@@ -56,8 +56,8 @@ Result:
   states, malformed and bad-argument rejection, repeated-query immutability,
   single-client enforcement, and clientClose re-entry.
 - Compiler warnings are errors for the host library and tests.
-- A separate ASan and UBSan build passed the same twenty-four CTest targets.
-- A separate Release build passed the same twenty-four CTest targets with
+- A separate ASan and UBSan build passed the same twenty-five CTest targets.
+- A separate Release build passed the same twenty-five CTest targets with
   warnings treated as errors.
 
 Sanitizer command:
@@ -160,7 +160,7 @@ Command:
 bash scripts/compile-kext-sdk.sh
 ```
 
-Result: 14 Gate A/B production sources compiled with `-mkernel` and linked as
+Result: 15 Gate A/B production sources compiled with `-mkernel` and linked as
 an arm64e `KEXTBUNDLE` with `NOUNDEFS` against the matching macOS 26.5.2 KDK
 (`25F84`).
 

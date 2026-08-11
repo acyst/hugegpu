@@ -70,7 +70,7 @@ Current status:
   report `deferred` with `hardware_access: false` until a KDK IOKit transport
   exists.
 - KDK `25F84` is installed on this macOS 26.5.2 dev host (see `docs/05`
-  Section 2.3). The `hugegpu_kext_kdk_probe` target compiles all 14 Gate A/B
+  Section 2.3). The `hugegpu_kext_kdk_probe` target compiles all 15 Gate A/B
   production sources for arm64e with `-mkernel` against the real SDK
   Kernel.framework headers and the KDK private headers. The matching-KDK
   script also links an arm64e `HugeGpuKext.kext`; it remains unsigned and

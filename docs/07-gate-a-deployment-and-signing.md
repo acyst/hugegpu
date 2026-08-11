@@ -17,10 +17,10 @@ mutation, GPU VM, FIFO, or compute access.
 - KDK: `Kernel Debug Kit 26.5.2 build 25F84` installed at
   `/Library/Developer/KDKs/KDK_26.5.2_25F84.kdk`; SHA256 verified.
 - KDK kernel version string equals the running `uname` kernel version.
-- 14 Gate A/B production sources compile for arm64e with `-mkernel` and
+- 15 Gate A/B production sources compile for arm64e with `-mkernel` and
   warnings-as-errors; the development bundle links as
   `build/sdk-arm64e/HugeGpuKext.kext` (KEXTBUNDLE, NOUNDEFS).
-- Host and mock tests: 23/23 pass in Debug and ASan/UBSan builds.
+- Host and mock tests: 25/25 pass in Debug and ASan/UBSan builds.
 - `kmutil print-diagnostics` on the unsigned bundle: `Dependencies: OK`,
   `Authenticating extension failed: Bad code signature`.
 - `kext/Info.plist` KPI versions `8.0.0` verified against
@@ -222,8 +222,8 @@ Implemented and host/mock-tested:
 
 Verification:
 
-- Host suite: 24/24 tests pass (Debug).
-- ASan/UBSan: 24/24 tests pass.
+- Host suite: 25/25 tests pass (Debug).
+- ASan/UBSan: 25/25 tests pass.
 - KDK probe: compiles against the real Kernel.framework headers.
 - arm64e bundle: links with `NOUNDEFS`.
 
