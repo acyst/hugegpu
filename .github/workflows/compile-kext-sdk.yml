@@ -11,17 +11,24 @@ on:
     paths:
       - "kext/**"
       - "shared/**"
+      - "CMakeLists.txt"
       - "scripts/compile-kext-sdk.sh"
       - ".github/workflows/compile-kext-sdk.yml"
   pull_request:
     paths:
       - "kext/**"
       - "shared/**"
+      - "CMakeLists.txt"
       - "scripts/compile-kext-sdk.sh"
       - ".github/workflows/compile-kext-sdk.yml"
 
 permissions:
   contents: read
+
+env:
+  HUGEGPU_KDK_BUILD: 25F84
+  HUGEGPU_KDKROOT: /Library/Developer/KDKs/KDK_26.5.2_25F84.kdk
+  HUGEGPU_KDK_SHA256: faef4393becf65c88a2791770904909babf1826d23d2ea478bf878a6417851ab
 
 jobs:
   sdk-compile:
@@ -36,46 +43,84 @@ jobs:
           xcodebuild -version
           echo "SDK: $(xcrun --sdk macosx --show-sdk-path)"
 
+      - name: Install matching KDK
+        run: |
+          set -euo pipefail
+          if test -d "$HUGEGPU_KDKROOT"; then
+            echo "KDK already installed: $HUGEGPU_KDKROOT"
+            exit 0
+          fi
+          workdir="$RUNNER_TEMP/hugegpu-kdk"
+          mkdir -p "$workdir"
+          dmg="$workdir/Kernel_Debug_Kit_26.5.2_build_25F84.dmg"
+          curl --fail --location --retry 3 --retry-delay 5 \
+            --output "$dmg" \
+            "https://github.com/dortania/KdkSupportPkg/releases/download/25F84/Kernel_Debug_Kit_26.5.2_build_25F84.dmg"
+          echo "$HUGEGPU_KDK_SHA256  $dmg" | shasum -a 256 -c -
+          mountpoint="/Volumes/Kernel Debug Kit"
+          hdiutil attach "$dmg" -nobrowse -readonly >/dev/null
+          test -f "$mountpoint/KernelDebugKit.pkg"
+          trap 'hdiutil detach "$mountpoint" >/dev/null 2>&1 || true' EXIT
+          sudo installer -pkg "$mountpoint/KernelDebugKit.pkg" -target /
+
+      - name: Verify matching KDK
+        run: |
+          set -euo pipefail
+          test -d "$HUGEGPU_KDKROOT"
+          kdk_kernel="$HUGEGPU_KDKROOT/System/Library/Kernels/kernel.release.vmapple"
+          test -f "$kdk_kernel"
+          kdk_xnu="$(strings "$kdk_kernel" | python3 -c \
+            'import sys; lines=sys.stdin.read().splitlines(); print(next((line.split("root:", 1)[1].split("/", 1)[0] for line in lines if "Darwin Kernel Version" in line and "root:" in line), ""))')"
+          host_xnu="$(uname -a | python3 -c \
+            'import sys; line=sys.stdin.read(); print(line.split("root:", 1)[1].split("/", 1)[0] if "root:" in line else "")')"
+          test -n "$kdk_xnu"
+          test "$kdk_xnu" = "$host_xnu"
+          echo "KDK:  $kdk_xnu"
+          echo "Host: $host_xnu"
+          kmutil showloaded | grep -F "com.apple.kpi.iokit"
+
       - name: Compile kext against macOS SDK
         id: compile
         run: |
-           bash scripts/compile-kext-sdk.sh "${{ inputs.arch || 'arm64e' }}"
+          KDKROOT="$HUGEGPU_KDKROOT" \
+            bash scripts/compile-kext-sdk.sh "${{ inputs.arch || 'arm64e' }}"
 
       - name: Publish compile summary
         if: always()
         run: |
-           result="build/sdk-${{ inputs.arch || 'arm64e' }}/kext-compile-result.json"
+          result="build/sdk-${{ inputs.arch || 'arm64e' }}/kext-compile-result.json"
           if test -f "$result"; then
             python3 - "$result" <<'PY'
-          import json
-          import os
-          import sys
-          from pathlib import Path
+            import json
+            import os
+            import sys
+            from pathlib import Path
 
-          report = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-          summary = [
-              "## Kext SDK Compile",
-              "",
-              f"- Status: `{report['status']}`",
-              f"- Link: `{report['link']}`",
-              f"- Architecture: `{report['architecture']}`",
-              f"- SDK version: `{report['sdk']['version']}`",
-              f"- Host build: `{report['host']['host_build']}`",
-              "",
-              "Evidence level is sdk-compiled only; KDK, signing, loading, and",
-              "hardware verification are separate stages.",
-          ]
-          with Path(os.environ["GITHUB_STEP_SUMMARY"]).open(
-              "a", encoding="utf-8"
-          ) as stream:
-              stream.write("\n".join(summary) + "\n")
-          PY
+            report = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+            summary = [
+                "## Kext SDK Compile",
+                "",
+                f"- Status: `{report['status']}`",
+                f"- Link: `{report['link']}`",
+                f"- Architecture: `{report['architecture']}`",
+                f"- SDK version: `{report['sdk']['version']}`",
+                f"- Host build: `{report['host']['host_build']}`",
+                f"- KDK build: `{os.environ['HUGEGPU_KDK_BUILD']}`",
+                "",
+                "Evidence level is sdk-compiled against a matching KDK; signing,",
+                "loading, and hardware verification are separate stages.",
+            ]
+            with Path(os.environ["GITHUB_STEP_SUMMARY"]).open(
+                "a", encoding="utf-8"
+            ) as stream:
+                stream.write("\n".join(summary) + "\n")
+            PY
           fi
 
       - name: Upload SDK compile artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
-           name: HugeGpuKext-sdk-${{ inputs.arch || 'arm64e' }}-${{ github.run_id }}
-           path: build/sdk-${{ inputs.arch || 'arm64e' }}/
+          name: HugeGpuKext-sdk-${{ inputs.arch || 'arm64e' }}-${{ github.run_id }}
+          path: build/sdk-${{ inputs.arch || 'arm64e' }}/
           if-no-files-found: error
