@@ -167,10 +167,12 @@ Kext mode: `LifecycleOnly` first.
 Reason load/staging deferred:
 
 - `kext/Info.plist` intentionally contains no matching personality.
+- The host has not yet been switched to the default lowest-security bring-up
+  mode (Permissive Security with SIP disabled; see `docs/07` Section 5.1).
 - `kmutil print-diagnostics` resolves dependencies but reports `Bad code
-  signature` for the unsigned development bundle.
-- Reduced Security, signing approval, provider matching, and target hardware
-  acceptance remain unverified.
+  signature` for the intentionally unsigned development bundle, which is the
+  expected result until the security-mode change is applied.
+- Provider matching and target hardware acceptance remain unverified.
 
 Expected success:
 

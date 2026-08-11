@@ -15,8 +15,10 @@ Current status:
   `IOPCIFamily.kext` in the matching KDK; `HugeGpuKpiVersionStatus` is
   `VerifiedAgainstKdk26.5.2_25F84`. The RTX 2080 subsystem ID remains to be
   captured at Gate B.
-- Signing is deferred for bring-up; see
-  `docs/05-kdk-configuration-and-platform-bringup.md` Section 7.
+- Signing is deferred for bring-up. The Gate A default is the lowest-security
+  mode: Permissive Security with SIP disabled and an intentionally unsigned
+  development bundle (decision and reversal commands in `docs/07` Section 5.1
+  and `docs/05-kdk-configuration-and-platform-bringup.md` Section 7).
 - `NvidiaGpuService` now drives the portable `StartupController` through the
   `KextStartupPlatform` adapter. It is a `LifecycleOnly` skeleton: it maps no
   BAR, changes no PCI command bit, configures no interrupt, prepares no DMA,

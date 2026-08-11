@@ -256,7 +256,13 @@ adoption; the list is a baseline, not a substitute for verification.
 
 ## 7. Signing Policy (Deferred)
 
-Bring-up does not block on signing. Source basis:
+Decision (2026-08-11): Gate A bring-up defaults to the lowest-security mode,
+Permissive Security with SIP disabled and an intentionally unsigned
+development Kext. See `docs/07` Section 5.1 for the decision, exit condition,
+and reversal commands. Reduced Security plus a signed kext remains the final
+distribution goal and is deferred.
+
+Source basis:
 
 - Apple Platform Security, "Securely extending the kernel in macOS"
   (`support.apple.com/guide/security/securely-extending-the-kernel-sec8e454101b/web`):
@@ -271,7 +277,7 @@ Bring-up does not block on signing. Source basis:
 Consequences:
 
 - For early lifecycle bring-up, an unsigned development kext can be tested with
-  SIP disabled under Permissive Security. This is the deferred-signing path.
+  SIP disabled under Permissive Security. This is the default Gate A path.
 - A properly signed kext with SIP enabled remains the final distribution goal
   and is deferred, not abandoned.
 - Kernel-extension signing certificates and the

@@ -79,33 +79,71 @@ Gate A deployment excludes:
 
 ## 5. P0: Boot Security and Development Signing
 
+### 5.1 Decision: Default to the Lowest-Security Bring-Up Mode
+
+The project defaults to the lowest-security deployment mode for Gate A
+bring-up:
+
+- **Security mode:** Permissive Security with System Integrity Protection
+  disabled (reachable only from recoveryOS via `csrutil disable`).
+- **Kext signing:** intentionally unsigned for the development bundle. With
+  SIP off, the kext signature is not enforced during AuxKC generation (source:
+  Apple Platform Security, "Securely extending the kernel in macOS",
+  `support.apple.com/guide/security/securely-extending-the-kernel-sec8e454101b/web`,
+  recorded in `docs/05` Section 7).
+- **Boot security:** the host must be switched to Permissive Security before
+  any staging; this is an explicit, recorded system-wide change, not an
+  implicit one.
+
+Rationale:
+
+- This is the only bring-up path that can validate `KextLifecycleReady`
+  without depending on kext signing certificates and entitlement approval,
+  which remain unverified for macOS 26.5.2 (`docs/07` Section 11).
+- Reduced Security plus a signed kext remains the final distribution goal and
+  is deferred, not abandoned (`docs/05` Section 7).
+
+Consequences and limits:
+
+- A host in Permissive Security is not a general-use machine; the plan
+  requires a dedicated test session and documents the security-mode change
+  and its reversal (`csrutil enable` from recoveryOS).
+- The unsigned path proves lifecycle behavior only. It is never reported as a
+  signed-distribution result.
+- If the target host cannot or must not leave full Secure Boot, this plan
+  stops at the blocker record and the signed Reduced Security path becomes
+  the active default for that host.
+
+Exit condition for the lowest-security default:
+
+- Gate A passes in Permissive Security mode. The signed Reduced Security path
+  is then planned separately as a distribution hardening item before any
+  wider deployment.
+
 Tasks:
 
 1. On the target host, record `csrutil status` and the Secure Boot policy
    (`csrutil secure-boot` / NVRAM boot-args where applicable) before any
    change.
-2. Record which security mode is active: Reduced Security (third-party kexts
-   enabled) or Permissive Security (SIP off, reachable only from recoveryOS).
-3. Decide and record the development signing path:
-   - Permissive Security with SIP disabled: unsigned development kexts are
-     accepted during AuxKC generation (source: Apple Platform Security,
-     "Securely extending the kernel in macOS", recorded in `docs/05` Section
-     7). This is the deferred-signing bring-up path.
-   - Reduced Security: the kext must be signed; record the certificate
-     identity, `codesign` command, and entitlement requirements.
-4. Produce the signed (or intentionally unsigned under Permissive Security)
-   bundle with a recorded `codesign --verify` result.
-5. Run `kmutil print-diagnostics` on the bundle and require
+2. Switch the host to Permissive Security from recoveryOS
+   (`csrutil disable`), record the command and the post-change
+   `csrutil status` output, and reboot.
+3. Produce the intentionally unsigned development bundle and record the
+   `codesign -dv` output showing no valid signature.
+4. Run `kmutil print-diagnostics` on the bundle and require
    `Authenticating extension failed` to disappear while `Dependencies: OK`
    remains.
+5. Record the reversal command (`csrutil enable` from recoveryOS) in the test
+   record.
 
 Failure behavior:
 
-- If `kmutil` still reports bad code signature, stop; record the exact
-  `kmutil` and `codesign` output. Do not attempt `kmutil install` or AuxKC
-  rebuild.
-- If the host is in full Secure Boot, do not attempt third-party Kext
-  staging; record the blocker and the required security-mode change.
+- If `kmutil` still reports bad code signature after the security-mode
+  change, stop; record the exact `kmutil` and `codesign` output. Do not
+  attempt `kmutil install` or AuxKC rebuild.
+- If the host is in full Secure Boot or cannot be switched to Permissive
+  Security, record the blocker and the required security-mode change; do not
+  stage under full Secure Boot.
 
 ## 6. P1: LifecycleOnly Personality Approval
 
