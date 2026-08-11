@@ -2,8 +2,9 @@
 
 ## Part 7: Host-Testable Kext Development on a Non-macOS Workspace
 
-Status: decision recorded; P0-P3 implemented and host/mock-tested; real SDK
-arm64 compile probe passed; KDK link/load and hardware execution deferred
+Status: decision recorded; P0-P3 implemented and host/mock-tested; matching-KDK
+arm64e bundle compile/link passed; Kext signing/load and hardware execution
+deferred
 
 This document records the decision to advance the Kext implementation while KDK
 load/run validation remains unavailable. It defines the two-layer

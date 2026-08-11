@@ -31,6 +31,23 @@ and symbols each reference contributes are recorded in the owning plan.
 | envytools | `f102b82381f3f11cee113d16374c87091db039d9` | GPL-2.0+ | Research reference; no code currently imported |
 | ZLUDA | `dcc8b0407591fd5bfad116294c7a39482084711e` | GPL-2.0 | CUDA compatibility research reference; see `docs/00` Section 10 |
 
+### 2.1 Nouveau Source-Confirmation Rule
+
+For this project, facts established by the pinned Nouveau snapshot are
+`source-confirmed` once the owning plan names the exact file and symbol and the
+snapshot has been restored and audited. This includes the Turing device,
+native NVKM, GSP, MMU, FIFO, FB, BAR, instmem, SEC2, and Falcon source paths
+listed in `docs/03` Section 8 and `docs/04`.
+
+This source-confirmation rule applies to the source logic and data structures
+in that pinned snapshot. It does not silently convert Linux integration
+behavior into an Apple guarantee. Linux PCI ownership, DMA/IOMMU APIs, cache
+coherency, interrupt delivery, firmware transport, synchronization, timeout,
+and recovery behavior still require the corresponding XNU/KDK source audit or
+target-hardware result before they become Darwin implementation assumptions.
+Nouveau source-confirmed facts also remain distinct from `hardware-confirmed`
+and `hardware-verified` observations on the selected Mac, enclosure, and GPU.
+
 ## 3. Shim Declaration Provenance
 
 `kext/shim` is a project-written, mock-only, compile/link stand-in. It is not a

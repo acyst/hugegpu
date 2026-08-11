@@ -64,7 +64,7 @@ cmake --build build/sanitizers --parallel
 ctest --test-dir build/sanitizers --output-on-failure
 ```
 
-The exact Kext and hardware deferral record is in
+The exact Kext load and hardware deferral record is in
 [`docs/deferred-tests-gate-ab.md`](docs/deferred-tests-gate-ab.md).
 
 ## License

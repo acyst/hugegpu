@@ -24,12 +24,13 @@ architecture, lifecycle, DMA, or shutdown plans that constrain it.
 | Part | Gates | Document | Plan coverage |
 | --- | --- | --- | --- |
 | 1 | A-K | [Scope and Architecture][architecture] | Current baseline |
-| 2 | A-B | [Kext Skeleton and Safe Startup][startup] | Portable core + service/adapter mock-tested; real SDK arm64 compile probe passed; load deferred |
+| 2 | A-B | [Kext Skeleton and Safe Startup][startup] | Portable core + service/adapter mock-tested; matching-KDK arm64e bundle link passed; load deferred |
 | 3 | C-D | [Interrupt and DMA Bring-Up][interrupt-dma] | Complete for current design scope |
 | 4 | E | [Firmware and GSP Bring-Up][gsp] | Complete for current design scope |
 | 5 | F | [Memory Management and GPU VM][memory-vm] | In progress |
 | 6 | KDK | [KDK Configuration and Platform Bring-Up][kdk] | KDK 26.5.2 (`25F84`) installed and matched; arm64e bundle link passed; signing/load deferred |
 | 7 | A-K | [Kext Host Decoupling and Mock-Only Shim][host-shim] | Decision recorded; shim macro-aligned; host/mock-tested + real SDK compile-probed |
+| 8 | A | [Gate A Deployment and Signing][gate-a-deploy] | Plan written; implementation not started |
 
 Plan coverage does not mean compiled, host-tested, mock-tested, or
 hardware-verified. No implementation status is inferred from this table.
@@ -121,7 +122,7 @@ acceptance evidence is recorded.
 
 | Gate | Required result | Owning plan | Document status |
 | --- | --- | --- | --- |
-| A | Kext lifecycle with no DMA enable | [Part 2][startup] | Portable core + service mock-tested; matching KDK 25F84 bundle link passed; load deferred |
+| A | Kext lifecycle with no DMA enable | [Part 2][startup] / [Part 8][gate-a-deploy] | Portable core + service mock-tested; matching KDK 25F84 arm64e bundle link passed; signing/load deferred |
 | B | Stable bounded BAR0 identity reads | [Part 2][startup] | Decoder and validators host-tested |
 | C | Configure, mask, disable, and drain one interrupt source | [Part 3][interrupt-dma] | Plan written |
 | D | Validate one Apple IOMMU mapping with Bus Master disabled | [Part 3][interrupt-dma] | Plan written |
@@ -228,7 +229,8 @@ host-tested result must not be described as hardware-verified.
 
 ## 8. Missing Plans
 
-The KDK target configuration is now written in [Part 6][kdk]. The next
+The KDK target configuration is now written in [Part 6][kdk], and the Gate A
+deployment plan is now written in [Part 8][gate-a-deploy]. The next
 documentation work remains:
 
 1. Complete Gate F host-memory cache policy, GSP-RM VMM, diagnostics, hardware
@@ -286,6 +288,7 @@ When advancing a document or Gate, update all applicable records:
 [memory-vm]: 04-memory-and-gpu-vm.md
 [kdk]: 05-kdk-configuration-and-platform-bringup.md
 [host-shim]: 06-kext-host-decoupling-and-shim.md
+[gate-a-deploy]: 07-gate-a-deployment-and-signing.md
 [project-goal]: 00-scope-and-architecture.md#1-project-goal
 [baseline-target]: 00-scope-and-architecture.md#2-baseline-target
 [non-goals]: 00-scope-and-architecture.md#3-explicit-non-goals-for-initial-bring-up

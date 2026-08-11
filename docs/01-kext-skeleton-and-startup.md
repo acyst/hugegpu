@@ -1684,10 +1684,11 @@ have drained or that board firmware, VRAM, interrupts, MMU, FIFO, copy, or
 compute are ready.
 
 The current workspace contains the Gate A/B Kext skeleton, portable core,
-host/mock tests, and deferred hardware-tool entry points. The portable core is
-host-tested and mock-tested. The Kext has not been compiled against a selected
-KDK, the development personality remains disabled, and no hardware result has
-been claimed.
+host/mock tests, deferred hardware-tool entry points, and a matching-KDK
+arm64e bundle compile/link result. The portable core is host-tested and
+mock-tested. The development personality remains disabled, and no hardware
+result has been claimed. The Kext has not been signed, staged, loaded, or
+hardware-tested.
 
 ### 26.3 Platform implementation evidence
 

@@ -1,6 +1,7 @@
 # Gate A/B Deferred Test Record
 
-Status: host-tested; Kext compilation and hardware execution deferred
+Status: host/mock-tested; matching-KDK arm64e bundle compiled and linked;
+Kext loading and hardware execution deferred
 
 ## Host Test Result
 
@@ -136,41 +137,51 @@ Covered host invariants include:
 Still deferred:
 
 - Rosetta x86_64 ABI conformance on macOS.
-- Target-KDK compilation and IOKit ABI validation.
+- Kext signing, staging, loading, and AuxKC validation.
 - All Kext, UserClient, and target-hardware negative tests.
 
 ## Kext Build Deferral
 
-Test status: deferred
+Test status: matching-KDK bundle compile/link passed; load/staging deferred
 
-Command: not yet defined; the Xcode/KDK project and exact target KDK are not
-selected.
+Command:
 
-Required host: one recorded Apple Silicon Mac supported by the selected KDK.
+```text
+bash scripts/compile-kext-sdk.sh
+```
 
-Required OS/KDK: exact macOS build and matching KDK, to be selected.
+Result: 14 Gate A/B production sources compiled with `-mkernel` and linked as
+an arm64e `KEXTBUNDLE` with `NOUNDEFS` against the matching macOS 26.5.2 KDK
+(`25F84`).
+
+Required host: Apple Silicon host running macOS 26.5.2 build `25F84`.
+
+Required OS/KDK: macOS 26.5.2 build `25F84` and
+`/Library/Developer/KDKs/KDK_26.5.2_25F84.kdk`.
 
 Required enclosure/GPU: exact Thunderbolt enclosure and Turing board with
 recorded PCI and subsystem IDs.
 
 Kext mode: `LifecycleOnly` first.
 
-Reason deferred:
+Reason load/staging deferred:
 
-- The current workspace is Linux/aarch64 Android and has no macOS KDK.
 - `kext/Info.plist` intentionally contains no matching personality.
-- The target-KDK PCI command/status access path remains unselected.
+- `kmutil print-diagnostics` resolves dependencies but reports `Bad code
+  signature` for the unsigned development bundle.
+- Reduced Security, signing approval, provider matching, and target hardware
+  acceptance remain unverified.
 
 Expected success:
 
-- Kext compiles for arm64 with warnings as errors except documented KDK
-  exceptions.
+- Kext compiles for arm64e with warnings as errors except documented KDK
+  exceptions and links without unresolved symbols.
 - The resulting bundle contains only the approved Gate A/B source.
 - No unresolved KPI outside the selected public KDK interface is used.
 
 Unverified risks:
 
-- KDK API and ABI compatibility.
+- KDK API and ABI compatibility beyond the compile/link result.
 - Kext signing, approval, AuxKC, and recovery workflow.
 - Provider matching and ownership.
 - PCI command/status write behavior.
